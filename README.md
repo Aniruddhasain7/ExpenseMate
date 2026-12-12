@@ -8,7 +8,7 @@ Track income and expenses, establish category budgets, hit savings milestones, s
 
 <p align="center">
   <a href="https://expense-mate-27.vercel.app/" target="_blank">
-    <img src="https://img.shields.io/badge/🚀_LIVE_DEMO-VISIT_EXPENSEMATE-22c55e?style=for-the-badge&logo=vercel&logoColor=white&labelColor=0f172a" alt="Live Demo" height="38" />
+    <img src="https://img.shields.io/badge/LIVE_DEMO-VISIT_EXPENSEMATE-22c55e?style=for-the-badge&logo=vercel&logoColor=white&labelColor=0f172a" alt="Live Demo" height="38" />
   </a>
 </p>
 
