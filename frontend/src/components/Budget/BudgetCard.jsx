@@ -84,7 +84,7 @@ const BudgetCard = ({ budget, onDelete }) => {
         <div className="w-full h-2.5 bg-slate-100 dark:bg-[#1a1a1a] rounded-full overflow-hidden">
           <div
             className={`h-full rounded-full transition-all duration-500 ${getProgressBarColor()}`}
-            style={{ width: `${Math.min(100, percentage)}%` }}
+            style={{ width: `${Math.min(100, percentage || 0)}%` }}
           />
         </div>
       </div>

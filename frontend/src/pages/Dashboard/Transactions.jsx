@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback, useMemo } from "react";
+import React, { useEffect, useState, useCallback, useMemo, useRef } from "react";
 import DashboardLayout from "../../components/layouts/DashboardLayout";
 import { useUserAuth } from "../../hooks/useUserAuth";
 import axiosInstance from "../../utils/axiosInstance";
@@ -27,10 +27,13 @@ const Transactions = ({ defaultTab = "all" }) => {
 
   const [incomeData, setIncomeData] = useState([]);
   const [expenseData, setExpenseData] = useState([]);
-  const [loading, setLoading] = useState(false);
 
-  const [activeTab, setActiveTab] = useState(defaultTab); 
+  const [activeTab, setActiveTab] = useState(defaultTab);
   const [searchQuery, setSearchQuery] = useState("");
+
+  useEffect(() => {
+    setActiveTab(defaultTab);
+  }, [defaultTab]);
 
   const [openAddIncomeModal, setOpenAddIncomeModal] = useState(false);
   const [openAddExpenseModal, setOpenAddExpenseModal] = useState(false);
@@ -43,9 +46,11 @@ const Transactions = ({ defaultTab = "all" }) => {
 
   const [prefillData, setPrefillData] = useState(null);
 
+  const isFetchingRef = useRef(false);
+
   const fetchAllData = useCallback(async () => {
-    if (loading) return;
-    setLoading(true);
+    if (isFetchingRef.current) return;
+    isFetchingRef.current = true;
     try {
       const [incRes, expRes] = await Promise.allSettled([
         axiosInstance.get(API_PATHS.INCOME.GET_ALL_INCOME),
@@ -58,10 +63,11 @@ const Transactions = ({ defaultTab = "all" }) => {
       if (expRes.status === "fulfilled" && expRes.value?.data) {
         setExpenseData(expRes.value.data);
       }
-    } catch (error) {
-      console.error("Error fetching transactions:", error);
+      if (incRes.status === "rejected" && expRes.status === "rejected") {
+        toast.error("Failed to load transactions.");
+      }
     } finally {
-      setLoading(false);
+      isFetchingRef.current = false;
     }
   }, []);
 

@@ -12,7 +12,7 @@ const InfoCard = ({ icon, label, value, color, isCurrency = true }) => {
         ? value
         : Number(String(value).replace(/[^0-9.-]+/g, ""));
     displayVal =
-      !isNaN(rawNum) && rawNum !== null ? formatAmount(rawNum) : `₹${value}`;
+      !isNaN(rawNum) && rawNum !== null ? formatAmount(rawNum) : value;
   }
 
   return (

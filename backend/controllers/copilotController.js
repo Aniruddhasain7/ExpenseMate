@@ -34,7 +34,7 @@ async function getUserFinancialContext(userId) {
   });
 
   const now = new Date();
-  const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+  const startOfMonth = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
 
   const budgets = await Budget.find({ userId });
   const monthlyExpenses = await Expense.find({
@@ -43,8 +43,9 @@ async function getUserFinancialContext(userId) {
   });
 
   const budgetAnalysis = budgets.map((b) => {
+    const bCat = (b.category || "").trim().toLowerCase();
     const spent = monthlyExpenses
-      .filter((e) => e.category?.toLowerCase() === b.category?.toLowerCase())
+      .filter((e) => (e.category || "").trim().toLowerCase() === bCat)
       .reduce((sum, e) => sum + Number(e.amount || 0), 0);
     return {
       category: b.category,
@@ -66,7 +67,21 @@ async function getUserFinancialContext(userId) {
   }));
 
   const recurring = await RecurringTransaction.find({ userId, isActive: true });
-  const recurringTotal = recurring.reduce((sum, r) => sum + Number(r.amount || 0), 0);
+  const recurringMonthlyTotal = recurring
+    .filter((r) => r.type === "expense")
+    .reduce((sum, r) => {
+      const amt = Number(r.amount || 0);
+      switch (r.frequency) {
+        case "daily":
+          return sum + amt * 30;
+        case "weekly":
+          return sum + amt * 4.33;
+        case "yearly":
+          return sum + amt / 12;
+        default:
+          return sum + amt;
+      }
+    }, 0);
 
   const savingsRate = totalIncome > 0 ? Math.round(((totalIncome - totalExpense) / totalIncome) * 100) : 0;
   const topCategory = Object.entries(categorySpending).sort((a, b) => b[1] - a[1])[0] || ["None", 0];
@@ -79,7 +94,7 @@ async function getUserFinancialContext(userId) {
       savingsRatePercent: savingsRate,
       topSpendingCategory: topCategory[0],
       topSpendingAmount: topCategory[1],
-      recurringMonthlyTotal: recurringTotal,
+      recurringMonthlyTotal: Math.round(recurringMonthlyTotal),
     },
     categorySpending,
     budgets: budgetAnalysis,
@@ -111,6 +126,7 @@ async function callAIChat({ apiKey, messages, jsonMode = false }) {
       Authorization: `Bearer ${apiKey.trim()}`,
     },
     body: JSON.stringify(body),
+    signal: AbortSignal.timeout(30000),
   });
 
   if (!response.ok) {
@@ -127,13 +143,14 @@ exports.generateAudit = async (req, res) => {
   try {
     const userId = req.user.id;
     const financialContext = await getUserFinancialContext(userId);
-    const apiKey =
+    const rawApiKey =
       process.env.GROQ_API_KEY ||
       process.env.AI_API_KEY ||
       process.env.OPENAI_API_KEY ||
       req.headers["x-api-key"] ||
       req.headers["x-groq-api-key"] ||
       req.body?.apiKey;
+    const apiKey = typeof rawApiKey === "string" ? rawApiKey.trim() : "";
 
     const { overview, categorySpending, budgets, goals } = financialContext;
 
@@ -149,7 +166,7 @@ exports.generateAudit = async (req, res) => {
     if (goals.some((g) => g.isCompleted)) baseScore += 5;
     const finalCalculatedScore = Math.max(10, Math.min(99, baseScore));
 
-    if (!apiKey || apiKey.trim() === "") {
+    if (!apiKey) {
       return res.json({
         isLiveAI: false,
         healthScore: finalCalculatedScore,
@@ -221,8 +238,12 @@ Provide an accurate, honest, motivating, and specific financial audit tailored s
     try {
       auditData = JSON.parse(aiResponse);
     } catch {
-      const cleanJson = aiResponse.replace(/```json/g, "").replace(/```/g, "").trim();
-      auditData = JSON.parse(cleanJson);
+      try {
+        const cleanJson = aiResponse.replace(/```json/g, "").replace(/```/g, "").trim();
+        auditData = JSON.parse(cleanJson);
+      } catch {
+        throw new Error("AI service returned invalid JSON format");
+      }
     }
 
     return res.json({
@@ -242,19 +263,23 @@ Provide an accurate, honest, motivating, and specific financial audit tailored s
 exports.chatWithCopilot = async (req, res) => {
   try {
     const userId = req.user.id;
-    const { messages = [], userQuery } = req.body;
-    const apiKey =
+    const { messages = [], userQuery } = req.body || {};
+    const safeMessages = Array.isArray(messages) ? messages : [];
+    const safeQuery = typeof userQuery === "string" ? userQuery : "";
+    const rawApiKey =
       process.env.GROQ_API_KEY ||
       process.env.AI_API_KEY ||
       process.env.OPENAI_API_KEY ||
       req.headers["x-api-key"] ||
       req.headers["x-groq-api-key"] ||
       req.body?.apiKey;
+    const apiKey = typeof rawApiKey === "string" ? rawApiKey.trim() : "";
 
     const financialContext = await getUserFinancialContext(userId);
 
-    if (!apiKey || apiKey.trim() === "") {
-      const query = userQuery || (messages.length > 0 ? messages[messages.length - 1].content : "");
+    if (!apiKey) {
+      const lastMsg = safeMessages.length > 0 ? safeMessages[safeMessages.length - 1] : null;
+      const query = safeQuery || (lastMsg && typeof lastMsg.content === "string" ? lastMsg.content : "");
       return res.json({
         isLiveAI: false,
         reply: `### 💡 AI Service Key Needed\n\nPlease configure your AI API key in the backend environment to activate live Copilot conversations.\n\n---\n\n### 📊 Quick Snapshot of Your Finances:\n- **Total Balance**: $${financialContext.overview.totalBalance.toLocaleString()}\n- **Monthly Savings Rate**: ${financialContext.overview.savingsRatePercent}%\n- **Top Expense Category**: **${financialContext.overview.topSpendingCategory}** ($${financialContext.overview.topSpendingAmount.toLocaleString()})\n- **Active Budgets**: ${financialContext.budgets.length} (${financialContext.budgets.filter((b) => b.isExceeded).length} exceeded)\n\n*Once configured, I will provide instant answers to: "${query || "optimizing your finances"}"!*`,
@@ -277,9 +302,13 @@ GUIDELINES:
 
     const conversation = [{ role: "system", content: systemPrompt }];
 
-    const recentMsgs = messages.slice(-10);
+    const recentMsgs = safeMessages.slice(-10);
     recentMsgs.forEach((msg) => {
-      if (msg.role === "user" || msg.role === "assistant") {
+      if (
+        msg &&
+        (msg.role === "user" || msg.role === "assistant") &&
+        typeof msg.content === "string"
+      ) {
         conversation.push({
           role: msg.role,
           content: msg.content,
@@ -287,8 +316,11 @@ GUIDELINES:
       }
     });
 
-    if (userQuery && (!messages.length || messages[messages.length - 1]?.content !== userQuery)) {
-      conversation.push({ role: "user", content: userQuery });
+    if (
+      safeQuery &&
+      (!safeMessages.length || safeMessages[safeMessages.length - 1]?.content !== safeQuery)
+    ) {
+      conversation.push({ role: "user", content: safeQuery });
     }
 
     const reply = await callAIChat({

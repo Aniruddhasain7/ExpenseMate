@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import EmojiPickerPopup from "../EmojiPickerPopup";
+import { useCurrency } from "../../context/CurrencyContext";
 
 const FREQUENCY_OPTIONS = ["daily", "weekly", "monthly", "yearly"];
 
@@ -13,6 +14,7 @@ const QUICK_TEMPLATES = [
 ];
 
 const AddRecurringForm = ({ onAdd }) => {
+  const { currency, toINR } = useCurrency();
   const [form, setForm] = useState({
     type: "expense",
     title: "",
@@ -34,8 +36,17 @@ const AddRecurringForm = ({ onAdd }) => {
     }));
   };
 
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    const parsedAmount = Number(form.amount);
+    onAdd({
+      ...form,
+      amount: parsedAmount > 0 ? toINR(parsedAmount) : form.amount,
+    });
+  };
+
   return (
-    <div className="space-y-4">
+    <form onSubmit={handleSubmit} className="space-y-4">
       <div>
         <p className="text-xs text-slate-500 dark:text-gray-400 mb-2 font-semibold uppercase tracking-wider">
           Quick Templates
@@ -75,6 +86,7 @@ const AddRecurringForm = ({ onAdd }) => {
 
       <EmojiPickerPopup
         icon={form.icon}
+        type={form.type}
         onSelect={(selectedIcon) => handleChange("icon", selectedIcon)}
       />
 
@@ -95,11 +107,12 @@ const AddRecurringForm = ({ onAdd }) => {
 
       <div>
         <label className="text-xs sm:text-sm font-medium text-slate-700 dark:text-gray-300 block mb-1">
-          Amount (₹)
+          Amount ({currency.symbol})
         </label>
         <div className="input-box">
           <input
             type="number"
+            step="any"
             value={form.amount}
             onChange={({ target }) => handleChange("amount", target.value)}
             placeholder="1200"
@@ -146,14 +159,13 @@ const AddRecurringForm = ({ onAdd }) => {
 
       <div className="flex justify-end pt-2">
         <button
-          type="button"
+          type="submit"
           className="add-btn add-btn-fill px-5 py-2.5 rounded-xl font-medium cursor-pointer"
-          onClick={() => onAdd(form)}
         >
           Add Recurring
         </button>
       </div>
-    </div>
+    </form>
   );
 };
 

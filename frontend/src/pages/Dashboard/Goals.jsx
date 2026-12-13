@@ -83,7 +83,7 @@ const Goals = () => {
       setOpenDeleteModal({ show: false, id: null });
       fetchGoals();
     } catch (err) {
-      toast.error("Failed to delete goal");
+      toast.error(err.response?.data?.message || err.customMessage || "Failed to delete goal");
     }
   };
 

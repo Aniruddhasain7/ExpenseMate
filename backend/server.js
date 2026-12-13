@@ -27,7 +27,7 @@ app.use(
   cors({
     origin: process.env.CLIENT_URL || "*",
     methods: ["GET", "POST", "PUT", "DELETE"],
-    allowedHeaders: ["Content-Type", "Authorization", "x-api-key"],
+    allowedHeaders: ["Content-Type", "Authorization", "x-api-key", "x-groq-api-key"],
   }),
 );
 
@@ -48,6 +48,25 @@ app.use("/api/v1/budget", budgetRoutes);
 app.use("/api/v1/goals", goalRoutes);
 app.use("/api/v1/copilot", copilotRoutes);
 
-app.use("/uploads", express.static(path.join(__dirname, "uploads")));
+app.use(
+  "/uploads",
+  express.static(path.join(__dirname, "uploads"), {
+    setHeaders: (res) => {
+      res.setHeader("X-Content-Type-Options", "nosniff");
+    },
+  }),
+);
+
+app.use((err, req, res, next) => {
+  if (err?.name === "MulterError") {
+    return res.status(400).json({ message: err.message });
+  }
+  if (err) {
+    const status = err.statusCode || (err.message?.includes("allowed") ? 400 : 500);
+    return res.status(status).json({ message: err.message || "Server Error" });
+  }
+  next();
+});
+
 const PORT = process.env.PORT || 5000;
 app.listen(PORT, () => console.log(`Server running on port ${PORT}`));

@@ -12,8 +12,22 @@ const SmartInsights = ({ totalIncome = 0, totalExpense = 0, topCategory }) => {
     badgeColor: "bg-blue-50 text-blue-600 dark:bg-[#0c192c] dark:text-blue-400 border-blue-200 dark:border-blue-900/50",
   };
 
-  if (totalIncome > 0 && totalExpense > 0) {
-    if (savingsRate >= 30) {
+  if (totalIncome > 0 || totalExpense > 0) {
+    if (totalIncome > 0 && totalExpense === 0) {
+      insight = {
+        title: "Strong Savings Momentum!",
+        desc: "You have recorded income with no expenses logged yet for this period.",
+        icon: <LuShieldCheck />,
+        badgeColor: "bg-green-50 text-green-600 dark:bg-[#0c1f13] dark:text-green-400 border-green-200 dark:border-green-900/50",
+      };
+    } else if (totalIncome === 0 && totalExpense > 0) {
+      insight = {
+        title: "Expenses Exceed Income",
+        desc: `You have expenses logged${topCategory ? ` (led by ${topCategory})` : ""} with no income recorded yet.`,
+        icon: <LuCircleAlert />,
+        badgeColor: "bg-red-50 text-red-600 dark:bg-[#260e12] dark:text-red-400 border-red-200 dark:border-red-900/50",
+      };
+    } else if (savingsRate >= 30) {
       insight = {
         title: "Strong Savings Momentum!",
         desc: `You are currently saving ${savingsRate}% of your total earnings. You are well above the recommended 20% savings benchmark.`,

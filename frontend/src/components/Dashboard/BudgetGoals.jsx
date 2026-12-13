@@ -76,7 +76,9 @@ const BudgetGoals = ({ budgetSummary, goals = [] }) => {
               {budgetPercentage}% consumed
             </span>
             <span className="text-slate-400 dark:text-gray-500">
-              {totalBudget > totalSpent
+              {totalBudget <= 0
+                ? "No budget set"
+                : totalBudget > totalSpent
                 ? `${formatAmount(totalBudget - totalSpent)} left`
                 : "Limit reached"}
             </span>
@@ -115,7 +117,11 @@ const BudgetGoals = ({ budgetSummary, goals = [] }) => {
               >
                 <div className="flex items-center justify-between text-xs mb-1">
                   <span className="font-semibold text-slate-800 dark:text-gray-200 flex items-center gap-1.5">
-                    <span>{goal.icon || "🎯"}</span>
+                    {goal.icon && typeof goal.icon === "string" && (goal.icon.startsWith("http") || goal.icon.includes("://")) ? (
+                      <img src={goal.icon} alt="" className="w-4 h-4 object-contain shrink-0" />
+                    ) : (
+                      <span>{goal.icon || "🎯"}</span>
+                    )}
                     {goal.title}
                   </span>
                   <span className="text-[11px] font-bold text-green-600 dark:text-green-400">

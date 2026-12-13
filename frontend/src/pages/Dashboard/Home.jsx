@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import DashboardLayout from "../../components/layouts/DashboardLayout";
 import { useUserAuth } from "../../hooks/useUserAuth";
 import { Link } from "react-router-dom";
@@ -31,14 +31,15 @@ const Home = () => {
   const [dashboardData, setDashboardData] = useState(null);
   const [budgetSummary, setBudgetSummary] = useState(null);
   const [goals, setGoals] = useState([]);
-  const [loading, setLoading] = useState(false);
 
   const [openAddIncomeModal, setOpenAddIncomeModal] = useState(false);
   const [openAddExpenseModal, setOpenAddExpenseModal] = useState(false);
 
-  const fetchDashboardData = async () => {
-    if (loading) return;
-    setLoading(true);
+  const isFetchingRef = useRef(false);
+
+  const fetchDashboardData = useCallback(async () => {
+    if (isFetchingRef.current) return;
+    isFetchingRef.current = true;
     try {
       const [dashRes, budgetRes, goalsRes] = await Promise.allSettled([
         axiosInstance.get(API_PATHS.DASHBOARD.GET_DATA),
@@ -55,16 +56,17 @@ const Home = () => {
       if (goalsRes.status === "fulfilled" && goalsRes.value?.data) {
         setGoals(goalsRes.value.data.goals || []);
       }
-    } catch (error) {
-      console.error("Error fetching dashboard data:", error);
+      if (dashRes.status === "rejected") {
+        console.error("Error fetching dashboard data:", dashRes.reason);
+      }
     } finally {
-      setLoading(false);
+      isFetchingRef.current = false;
     }
-  };
+  }, []);
 
   useEffect(() => {
     fetchDashboardData();
-  }, []);
+  }, [fetchDashboardData]);
 
   const handleAddIncome = async (income) => {
     const { source, amount, date, icon } = income;

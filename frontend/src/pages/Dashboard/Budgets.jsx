@@ -66,7 +66,7 @@ const Budgets = () => {
       setOpenDeleteModal({ show: false, id: null });
       fetchBudgets();
     } catch (err) {
-      toast.error("Failed to delete budget");
+      toast.error(err.response?.data?.message || err.customMessage || "Failed to delete budget");
     }
   };
 

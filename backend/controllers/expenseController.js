@@ -1,21 +1,32 @@
 const xlsx = require("xlsx");
 const Expense = require("../models/Expense");
 const { processUserRecurring } = require("./recurringController");
+const {
+  isValidObjectIdHex,
+  escapeRegex,
+  sanitizeSpreadsheetCell,
+  parsePositiveNumber,
+  parseValidDate,
+  parseEndDate,
+} = require("../utils/validation");
 
 exports.addExpense = async (req, res) => {
   try {
-    const { icon, category, amount, date } = req.body;
+    const { icon, category, amount, date } = req.body || {};
+    const cleanCategory = typeof category === "string" ? category.trim() : "";
+    const parsedAmount = parsePositiveNumber(amount);
+    const parsedDate = parseValidDate(date);
 
-    if (!category || !amount || !date) {
-      return res.status(400).json({ message: "All fields are required" });
+    if (!cleanCategory || parsedAmount === null || !parsedDate) {
+      return res.status(400).json({ message: "Valid category, positive amount, and date are required" });
     }
 
     const newExpense = await Expense.create({
       userId: req.user._id,   
       icon,
-      category,
-      amount,
-      date: new Date(date),
+      category: cleanCategory,
+      amount: parsedAmount,
+      date: parsedDate,
     });
 
     res.status(201).json(newExpense);
@@ -31,17 +42,40 @@ exports.getAllExpense = async (req, res) => {
     const { search, category, startDate, endDate, minAmount, maxAmount } = req.query;
     const filter = { userId: req.user._id };
 
-    if (category) filter.category = { $regex: category, $options: "i" };
-    if (search) filter.category = { $regex: search, $options: "i" };
-    if (startDate || endDate) {
-      filter.date = {};
-      if (startDate) filter.date.$gte = new Date(startDate);
-      if (endDate) filter.date.$lte = new Date(endDate);
+    const categoryConditions = [];
+    if (category) {
+      categoryConditions.push({ category: { $regex: escapeRegex(category), $options: "i" } });
     }
-    if (minAmount || maxAmount) {
-      filter.amount = {};
-      if (minAmount) filter.amount.$gte = Number(minAmount);
-      if (maxAmount) filter.amount.$lte = Number(maxAmount);
+    if (search) {
+      categoryConditions.push({ category: { $regex: escapeRegex(search), $options: "i" } });
+    }
+    if (categoryConditions.length === 1) {
+      filter.category = categoryConditions[0].category;
+    } else if (categoryConditions.length > 1) {
+      filter.$and = categoryConditions;
+    }
+
+    if (startDate || endDate) {
+      const parsedStart = startDate ? parseValidDate(startDate) : null;
+      const parsedEnd = endDate ? parseEndDate(endDate) : null;
+      if ((startDate && !parsedStart) || (endDate && !parsedEnd)) {
+        return res.status(400).json({ message: "Invalid date filter" });
+      }
+      filter.date = {};
+      if (parsedStart) filter.date.$gte = parsedStart;
+      if (parsedEnd) filter.date.$lte = parsedEnd;
+    }
+    if (minAmount !== undefined || maxAmount !== undefined) {
+      const min = minAmount !== undefined && minAmount !== "" ? Number(minAmount) : null;
+      const max = maxAmount !== undefined && maxAmount !== "" ? Number(maxAmount) : null;
+      if ((min !== null && !Number.isFinite(min)) || (max !== null && !Number.isFinite(max))) {
+        return res.status(400).json({ message: "Invalid amount filter" });
+      }
+      if (min !== null || max !== null) {
+        filter.amount = {};
+        if (min !== null) filter.amount.$gte = min;
+        if (max !== null) filter.amount.$lte = max;
+      }
     }
 
     const expense = await Expense.find(filter).sort({ date: -1 });
@@ -54,7 +88,16 @@ exports.getAllExpense = async (req, res) => {
 
 exports.deleteExpense = async (req, res) => {
   try {
-    await Expense.findByIdAndDelete(req.params.id);
+    if (!isValidObjectIdHex(req.params.id)) {
+      return res.status(400).json({ message: "Invalid expense ID" });
+    }
+    const deleted = await Expense.findOneAndDelete({
+      _id: req.params.id,
+      userId: req.user._id,
+    });
+    if (!deleted) {
+      return res.status(404).json({ message: "Expense not found" });
+    }
     res.status(200).json({ message: "Expense deleted successfully" });
   } catch (error) {
     res.status(500).json({ message: "Server Error" });
@@ -81,7 +124,7 @@ exports.downloadExpenseExcel = async (req, res) => {
             year: "numeric",
           })
         : "N/A",
-      Category: item.category || "Uncategorized",
+      Category: sanitizeSpreadsheetCell(item.category || "Uncategorized"),
       Amount: Number(item.amount || 0),
     }));
 

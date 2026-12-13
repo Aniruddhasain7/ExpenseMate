@@ -5,7 +5,7 @@ const generateToken=(id)=>{
     }, process.env.JWT_SECRET, { expiresIn: "1h"});
 }
 exports.registerUser=async(req, res) => {
-    const { fullName, email, password, profileImageUrl }=req.body;
+    const { fullName, email, password, profileImageUrl }=req.body || {};
     if (!fullName || !email || !password) {
         return res.status(400).json({message:"All fields are required"});
     }
@@ -22,18 +22,25 @@ exports.registerUser=async(req, res) => {
         })
         res.status(201).json({
             id: user._id,
-            user,
+            user: {
+                _id: user._id,
+                fullName: user.fullName,
+                email: user.email,
+                profileImageUrl: user.profileImageUrl,
+                createdAt: user.createdAt,
+                updatedAt: user.updatedAt,
+            },
             token: generateToken(user._id),
         })
     } catch (err) {
         res
             .status(500)
-            .json({message: "Error registration user", error: err.message});
+            .json({message: "Error registering user", error: err.message});
     }
 };
 
 exports.loginUser=async(req, res) => {
-    const {email, password}=req.body;
+    const {email, password}=req.body || {};
     if (!email || !password) {
         return res.status(400).json({message: "All fields are required"});
     }
@@ -44,13 +51,20 @@ exports.loginUser=async(req, res) => {
         }
         res.status(200).json({
             id: user._id,
-            user,
+            user: {
+                _id: user._id,
+                fullName: user.fullName,
+                email: user.email,
+                profileImageUrl: user.profileImageUrl,
+                createdAt: user.createdAt,
+                updatedAt: user.updatedAt,
+            },
             token: generateToken(user._id),
         }); 
     } catch (err){
         res
             .status(500)
-            .json({message:"Error registering user", error: err.message});
+            .json({message:"Error logging in user", error: err.message});
     }
 };
 
@@ -64,6 +78,6 @@ exports.getUserInfo=async(req, res) => {
     } catch (err) {
         res
             .status(500)
-            .json({message:"Error registering user", error: err.message});
+            .json({message:"Error fetching user info", error: err.message});
     }
 };

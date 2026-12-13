@@ -9,10 +9,11 @@ import AddRecurringForm from "../../components/Recurring/AddRecurringForm";
 import RecurringList from "../../components/Recurring/RecurringList";
 import DeleteAlert from "../../components/DeleteAlert";
 import { LuRepeat, LuPlus, LuRefreshCw, LuTrendingUp, LuTrendingDown } from "react-icons/lu";
-import { addThousandsSeparator } from "../../utils/helper";
+import { useCurrency } from "../../context/CurrencyContext";
 
 const Recurring = () => {
   useUserAuth();
+  const { formatAmount } = useCurrency();
 
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -56,7 +57,7 @@ const Recurring = () => {
       setOpenAdd(false);
       fetchRecurring();
     } catch (err) {
-      toast.error("Failed to add recurring transaction.");
+      toast.error(err.response?.data?.message || err.customMessage || "Failed to add recurring transaction.");
     }
   };
 
@@ -66,7 +67,7 @@ const Recurring = () => {
       toast.success(isActive ? "Resumed" : "Paused");
       fetchRecurring();
     } catch (err) {
-      toast.error("Failed to update.");
+      toast.error(err.response?.data?.message || err.customMessage || "Failed to update.");
     }
   };
 
@@ -77,7 +78,7 @@ const Recurring = () => {
       setOpenDeleteAlert({ show: false, data: null });
       fetchRecurring();
     } catch (err) {
-      toast.error("Failed to delete.");
+      toast.error(err.response?.data?.message || err.customMessage || "Failed to delete.");
     }
   };
 
@@ -93,7 +94,7 @@ const Recurring = () => {
       );
       fetchRecurring();
     } catch (err) {
-      toast.error("Failed to process due transactions.");
+      toast.error(err.response?.data?.message || err.customMessage || "Failed to process due transactions.");
     } finally {
       setProcessing(false);
     }
@@ -159,7 +160,7 @@ const Recurring = () => {
               <LuTrendingUp className="text-[#2563EB]" /> Monthly Income
             </p>
             <p className="text-2xl sm:text-3xl font-bold text-[#2563EB] mt-2">
-              ₹{addThousandsSeparator(monthlyIncome)}
+              {formatAmount(monthlyIncome)}
             </p>
           </div>
           <div className="card">
@@ -167,7 +168,7 @@ const Recurring = () => {
               <LuTrendingDown className="text-[#FA2C37]" /> Monthly Expense
             </p>
             <p className="text-2xl sm:text-3xl font-bold text-[#FA2C37] mt-2">
-              ₹{addThousandsSeparator(monthlyExpense)}
+              {formatAmount(monthlyExpense)}
             </p>
           </div>
         </div>

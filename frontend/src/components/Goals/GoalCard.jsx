@@ -31,7 +31,15 @@ const GoalCard = ({ goal, onDeposit, onDelete }) => {
       <div className="flex items-start justify-between gap-3 mb-3">
         <div className="flex items-center gap-3 min-w-0">
           <div className="w-12 h-12 rounded-2xl bg-slate-100 dark:bg-[#161616] border border-slate-200/60 dark:border-[#262626] flex items-center justify-center text-2xl shrink-0 overflow-hidden shadow-xs">
-            {icon ? <span>{icon}</span> : <span>🎯</span>}
+            {icon ? (
+              typeof icon === "string" && (icon.startsWith("http") || icon.includes("://")) ? (
+                <img src={icon} alt="" className="w-7 h-7 object-contain" />
+              ) : (
+                <span>{icon}</span>
+              )
+            ) : (
+              <span>🎯</span>
+            )}
           </div>
           <div className="min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
@@ -78,7 +86,7 @@ const GoalCard = ({ goal, onDeposit, onDelete }) => {
                 ? "bg-green-500 shadow-sm shadow-green-500/50"
                 : "bg-linear-to-r from-green-400 to-green-600"
             }`}
-            style={{ width: `${Math.min(100, percentage)}%` }}
+            style={{ width: `${Math.min(100, percentage || 0)}%` }}
           />
         </div>
 

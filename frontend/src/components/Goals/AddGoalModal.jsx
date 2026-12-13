@@ -12,7 +12,7 @@ const GOAL_TEMPLATES = [
 ];
 
 const AddGoalModal = ({ onSave }) => {
-  const { currency } = useCurrency();
+  const { currency, convertAmount, toINR } = useCurrency();
   const [title, setTitle] = useState("");
   const [targetAmount, setTargetAmount] = useState("");
   const [currentAmount, setCurrentAmount] = useState("");
@@ -22,7 +22,7 @@ const AddGoalModal = ({ onSave }) => {
 
   const applyTemplate = (t) => {
     setTitle(t.title);
-    setTargetAmount(t.target);
+    setTargetAmount(Math.round(convertAmount(t.target)));
     setCategory(t.category);
     setIcon(t.icon);
   };
@@ -32,8 +32,8 @@ const AddGoalModal = ({ onSave }) => {
     if (!title.trim() || !targetAmount || Number(targetAmount) <= 0) return;
     onSave({
       title: title.trim(),
-      targetAmount: Number(targetAmount),
-      currentAmount: Number(currentAmount) || 0,
+      targetAmount: toINR(Number(targetAmount)),
+      currentAmount: Number(currentAmount) > 0 ? toINR(Number(currentAmount)) : 0,
       deadline: deadline || null,
       category: category.trim() || "General",
       icon,

@@ -17,7 +17,7 @@ const CATEGORY_PRESETS = [
 ];
 
 const AddBudgetModal = ({ onSave }) => {
-  const { currency } = useCurrency();
+  const { currency, toINR } = useCurrency();
   const [category, setCategory] = useState("");
   const [monthlyLimit, setMonthlyLimit] = useState("");
   const [icon, setIcon] = useState("🏷️");
@@ -32,7 +32,7 @@ const AddBudgetModal = ({ onSave }) => {
     if (!category.trim() || !monthlyLimit || Number(monthlyLimit) <= 0) return;
     onSave({
       category: category.trim(),
-      monthlyLimit: Number(monthlyLimit),
+      monthlyLimit: toINR(Number(monthlyLimit)),
       icon,
     });
   };

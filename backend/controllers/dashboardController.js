@@ -1,7 +1,8 @@
 const Income=require("../models/Income");
 const Expense=require("../models/Expense");
-const { isValidObjectId, Types }=require("mongoose");
+const { Types }=require("mongoose");
 const { processUserRecurring } = require("./recurringController");
+const { sanitizeSpreadsheetCell } = require("../utils/validation");
 const xlsx = require("xlsx");
 
 exports.getDashboardData=async (req, res)=> {
@@ -13,7 +14,6 @@ exports.getDashboardData=async (req, res)=> {
             { $match: { userId: userObjectId }},
             { $group: {_id: null, total: { $sum: "$amount" }}},
         ]);
-        console.log("totalIncome",{totalIncome,userId: isValidObjectId(userId)});
 
         const totalExpense=await Expense.aggregate([
             { $match: {userId: userObjectId}},
@@ -71,7 +71,8 @@ exports.getDashboardData=async (req, res)=> {
             recentTransactions: lastTransactions,
         });
     } catch (error) {
-        res.status(500).json({message: "Server Error", error});
+        console.error("Dashboard Error:", error);
+        res.status(500).json({message: "Server Error"});
     }
 };
 
@@ -103,8 +104,8 @@ exports.downloadFullFinancialReport = async (req, res) => {
     const summaryData = [
       { Metric: "ExpenseMate - Financial Statement", Value: "" },
       { Metric: "Generated Date", Value: new Date().toLocaleString("en-GB") },
-      { Metric: "Account Holder", Value: req.user.fullName || "User" },
-      { Metric: "Email", Value: req.user.email || "N/A" },
+      { Metric: "Account Holder", Value: sanitizeSpreadsheetCell(req.user.fullName || "User") },
+      { Metric: "Email", Value: sanitizeSpreadsheetCell(req.user.email || "N/A") },
       { Metric: "", Value: "" },
       { Metric: "Total Income (Inflow)", Value: totalIncome },
       { Metric: "Total Expense (Outflow)", Value: totalExpense },
@@ -130,7 +131,7 @@ exports.downloadFullFinancialReport = async (req, res) => {
             })
           : "N/A",
         Type: "Income",
-        "Category / Source": t.source || "Income",
+        "Category / Source": sanitizeSpreadsheetCell(t.source || "Income"),
         "Inflow (+)": Number(t.amount || 0),
         "Outflow (-)": "",
         "Net Flow": Number(t.amount || 0),
@@ -145,7 +146,7 @@ exports.downloadFullFinancialReport = async (req, res) => {
             })
           : "N/A",
         Type: "Expense",
-        "Category / Source": t.category || "Expense",
+        "Category / Source": sanitizeSpreadsheetCell(t.category || "Expense"),
         "Inflow (+)": "",
         "Outflow (-)": Number(t.amount || 0),
         "Net Flow": -Number(t.amount || 0),
@@ -192,7 +193,7 @@ exports.downloadFullFinancialReport = async (req, res) => {
             year: "numeric",
           })
         : "N/A",
-      Source: item.source || "Other",
+      Source: sanitizeSpreadsheetCell(item.source || "Other"),
       Amount: Number(item.amount || 0),
     }));
     if (incomeRows.length > 0) {
@@ -216,7 +217,7 @@ exports.downloadFullFinancialReport = async (req, res) => {
             year: "numeric",
           })
         : "N/A",
-      Category: item.category || "Other",
+      Category: sanitizeSpreadsheetCell(item.category || "Other"),
       Amount: Number(item.amount || 0),
     }));
     if (expenseRows.length > 0) {

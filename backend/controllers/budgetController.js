@@ -1,34 +1,44 @@
 const Budget = require("../models/Budget");
 const Expense = require("../models/Expense");
+const {
+  isValidObjectIdHex,
+  escapeRegex,
+  parsePositiveNumber,
+} = require("../utils/validation");
 
 exports.setBudget = async (req, res) => {
   const userId = req.user.id;
-  const { category, monthlyLimit, icon, month } = req.body;
+  const { category, monthlyLimit, icon, month } = req.body || {};
+  const cleanCategory = typeof category === "string" ? category.trim() : "";
+  const parsedLimit = parsePositiveNumber(monthlyLimit);
 
-  if (!category || !monthlyLimit || isNaN(monthlyLimit) || Number(monthlyLimit) <= 0) {
+  if (!cleanCategory || parsedLimit === null) {
     return res.status(400).json({ message: "Valid category and monthly limit are required" });
   }
 
   try {
+    const targetMonth = month || "all";
     const existing = await Budget.findOne({
       userId,
-      category: { $regex: new RegExp(`^${category}$`, "i") },
+      category: { $regex: new RegExp(`^${escapeRegex(cleanCategory)}$`, "i") },
+      month: targetMonth,
     });
 
     if (existing) {
-      existing.monthlyLimit = Number(monthlyLimit);
-      if (icon) existing.icon = icon;
-      if (month) existing.month = month;
+      existing.category = cleanCategory;
+      existing.monthlyLimit = parsedLimit;
+      if (icon !== undefined) existing.icon = icon;
+      existing.month = targetMonth;
       await existing.save();
       return res.status(200).json({ message: "Budget updated successfully", budget: existing });
     }
 
     const newBudget = new Budget({
       userId,
-      category,
-      monthlyLimit: Number(monthlyLimit),
+      category: cleanCategory,
+      monthlyLimit: parsedLimit,
       icon: icon || "",
-      month: month || "all",
+      month: targetMonth,
     });
 
     await newBudget.save();
@@ -45,8 +55,8 @@ exports.getBudgets = async (req, res) => {
     const budgets = await Budget.find({ userId }).sort({ createdAt: -1 });
 
     const now = new Date();
-    const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
-    const endOfMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59, 999);
+    const startOfMonth = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
+    const endOfMonth = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 0, 23, 59, 59, 999));
 
     const expenses = await Expense.find({
       userId,
@@ -108,6 +118,10 @@ exports.getBudgets = async (req, res) => {
 exports.deleteBudget = async (req, res) => {
   const userId = req.user.id;
   const { id } = req.params;
+
+  if (!isValidObjectIdHex(id)) {
+    return res.status(400).json({ message: "Invalid budget ID" });
+  }
 
   try {
     const deleted = await Budget.findOneAndDelete({ _id: id, userId });

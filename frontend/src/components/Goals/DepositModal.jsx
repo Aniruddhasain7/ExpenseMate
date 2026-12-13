@@ -4,20 +4,24 @@ import { useCurrency } from "../../context/CurrencyContext";
 const QUICK_AMOUNTS = [500, 1000, 2000, 5000, 10000];
 
 const DepositModal = ({ goal, onDeposit }) => {
-  const { currency, formatAmount } = useCurrency();
+  const { currency, formatAmount, toINR } = useCurrency();
   const [amount, setAmount] = useState("");
 
   const handleSubmit = (e) => {
     e.preventDefault();
     if (!amount || Number(amount) <= 0) return;
-    onDeposit(goal._id, Number(amount));
+    onDeposit(goal._id, toINR(Number(amount)));
   };
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
       <div className="p-4 rounded-xl bg-green-50/60 dark:bg-[#0c1f13]/40 border border-green-200/80 dark:border-[#1b3d26]">
         <div className="flex items-center gap-3">
-          <span className="text-2xl">{goal?.icon || "🎯"}</span>
+          {goal?.icon && typeof goal.icon === "string" && (goal.icon.startsWith("http") || goal.icon.includes("://")) ? (
+            <img src={goal.icon} alt="" className="w-8 h-8 object-contain shrink-0" />
+          ) : (
+            <span className="text-2xl">{goal?.icon || "🎯"}</span>
+          )}
           <div>
             <h4 className="text-sm font-bold text-slate-900 dark:text-white">
               {goal?.title}

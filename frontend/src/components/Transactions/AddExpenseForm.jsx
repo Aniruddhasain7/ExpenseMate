@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import EmojiPickerPopup from "../EmojiPickerPopup";
 import { useCurrency } from "../../context/CurrencyContext";
 import { getDefaultCategoryIcon } from "../../utils/helper";
@@ -15,34 +15,34 @@ const QUICK_EXPENSE_PRESETS = [
 ];
 
 const AddExpenseForm = ({ onAddExpense, prefill }) => {
-  const { currency } = useCurrency();
-  const [expense, setExpense] = useState({
-    category: "",
-    amount: "",
-    date: new Date().toISOString().split("T")[0],
-    icon: "",
-  });
-  const [userPickedCustomIcon, setUserPickedCustomIcon] = useState(false);
+  const { currency, toINR } = useCurrency();
+  const [expense, setExpense] = useState(() => ({
+    category: prefill?.category || "",
+    amount: prefill?.amount || "",
+    date: prefill?.date || new Date().toISOString().split("T")[0],
+    icon:
+      prefill?.icon ||
+      (prefill?.category ? getDefaultCategoryIcon(prefill.category, "expense") : ""),
+  }));
+  const [userPickedCustomIcon, setUserPickedCustomIcon] = useState(
+    Boolean(prefill?.icon)
+  );
 
-  useEffect(() => {
-    if (prefill) {
-      setExpense((prev) => ({
-        ...prev,
-        category: prefill.category || prev.category,
-        amount: prefill.amount || prev.amount,
-        date: prefill.date || prev.date,
-        icon: prefill.icon || prev.icon || getDefaultCategoryIcon(prefill.category || "", "expense"),
-      }));
-      if (prefill.icon) setUserPickedCustomIcon(true);
-    }
-  }, [prefill]);
+  const handleChange = (key, value) => {
+    setExpense((prev) => ({
+      ...prev,
+      [key]: value,
+    }));
+  };
 
   const handleCategoryChange = (val) => {
     const nextCategory = val;
     setExpense((prev) => ({
       ...prev,
       category: nextCategory,
-      icon: userPickedCustomIcon ? prev.icon : (getDefaultCategoryIcon(nextCategory, "expense") || prev.icon),
+      icon: userPickedCustomIcon
+        ? prev.icon
+        : getDefaultCategoryIcon(nextCategory, "expense") || prev.icon,
     }));
   };
 
@@ -55,18 +55,24 @@ const AddExpenseForm = ({ onAddExpense, prefill }) => {
     setUserPickedCustomIcon(false);
   };
 
-  const handleSubmit = () => {
+  const handleSubmit = (e) => {
+    e.preventDefault();
     const finalIcon = expense.icon || getDefaultCategoryIcon(expense.category, "expense");
+    const parsedAmount = Number(expense.amount);
     onAddExpense({
       ...expense,
+      amount: parsedAmount > 0 ? toINR(parsedAmount) : expense.amount,
       icon: finalIcon,
     });
   };
 
   return (
-    <div className="space-y-4">
+    <form onSubmit={handleSubmit} className="space-y-4">
       <EmojiPickerPopup
-        icon={expense.icon || (expense.category ? getDefaultCategoryIcon(expense.category, "expense") : "")}
+        icon={
+          expense.icon ||
+          (expense.category ? getDefaultCategoryIcon(expense.category, "expense") : "")
+        }
         type="expense"
         onSelect={(selectedIcon) => {
           setExpense((prev) => ({ ...prev, icon: selectedIcon }));
@@ -113,6 +119,7 @@ const AddExpenseForm = ({ onAddExpense, prefill }) => {
         <div className="input-box">
           <input
             type="number"
+            step="any"
             value={expense.amount}
             onChange={({ target }) => handleChange("amount", target.value)}
             placeholder="e.g. 1500"
@@ -137,14 +144,13 @@ const AddExpenseForm = ({ onAddExpense, prefill }) => {
 
       <div className="flex justify-end pt-2">
         <button
-          type="button"
+          type="submit"
           className="w-full sm:w-auto px-6 py-2.5 rounded-xl font-semibold text-white bg-[#FA2C37] hover:bg-red-600 shadow-md shadow-red-500/20 transition-all cursor-pointer"
-          onClick={handleSubmit}
         >
           Add Expense
         </button>
       </div>
-    </div>
+    </form>
   );
 };
 

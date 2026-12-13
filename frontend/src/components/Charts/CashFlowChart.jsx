@@ -18,65 +18,75 @@ import { LuChartColumn, LuChartArea } from "react-icons/lu";
 const INCOME_COLOR = "#2563EB";
 const EXPENSE_COLOR = "#FA2C37";
 
+const CustomTooltip = ({ active, payload, label, formatAmount }) => {
+  if (active && payload && payload.length) {
+    const incomeVal = payload.find((p) => p.dataKey === "income")?.value || 0;
+    const expenseVal = payload.find((p) => p.dataKey === "expense")?.value || 0;
+    const net = incomeVal - expenseVal;
+
+    return (
+      <div className="bg-white dark:bg-[#111111] shadow-xl rounded-xl p-3.5 border border-gray-200 dark:border-[#262626] min-w-44 text-xs space-y-1.5 z-50">
+        <p className="font-semibold text-slate-700 dark:text-slate-300 pb-1 border-b border-gray-100 dark:border-[#222222]">
+          {label}
+        </p>
+        <div className="flex items-center justify-between gap-4">
+          <span className="flex items-center gap-1.5 font-medium text-[#2563EB]">
+            <span className="w-2 h-2 rounded-full bg-[#2563EB]" />
+            Income:
+          </span>
+          <span className="font-bold text-slate-900 dark:text-white">
+            {formatAmount(incomeVal)}
+          </span>
+        </div>
+        <div className="flex items-center justify-between gap-4">
+          <span className="flex items-center gap-1.5 font-medium text-[#FA2C37]">
+            <span className="w-2 h-2 rounded-full bg-[#FA2C37]" />
+            Expense:
+          </span>
+          <span className="font-bold text-slate-900 dark:text-white">
+            {formatAmount(expenseVal)}
+          </span>
+        </div>
+        <div className="flex items-center justify-between gap-4 pt-1 border-t border-gray-100 dark:border-[#222222] font-semibold">
+          <span className="text-slate-500 dark:text-gray-400">Net Flow:</span>
+          <span
+            className={
+              net >= 0
+                ? "text-green-600 dark:text-green-400"
+                : "text-red-500 dark:text-red-400"
+            }
+          >
+            {net >= 0 ? "+" : ""}
+            {formatAmount(net)}
+          </span>
+        </div>
+      </div>
+    );
+  }
+  return null;
+};
+
 const CashFlowChart = ({
   data = [],
   chartType: controlledChartType,
   defaultType = "bar",
   showToggle = false,
 }) => {
-  const [internalChartType, setInternalChartType] = useState(defaultType);
-  const chartType = controlledChartType || internalChartType;
-  const { formatAmount } = useCurrency();
+  const [internalChartType, setInternalChartType] = useState(
+    controlledChartType || defaultType
+  );
+  const chartType = showToggle
+    ? internalChartType
+    : controlledChartType || internalChartType;
+  const { currency, convertAmount, formatAmount } = useCurrency();
   const { isDark } = useTheme();
 
-  const CustomTooltip = ({ active, payload, label }) => {
-    if (active && payload && payload.length) {
-      const incomeVal =
-        payload.find((p) => p.dataKey === "income")?.value || 0;
-      const expenseVal =
-        payload.find((p) => p.dataKey === "expense")?.value || 0;
-      const net = incomeVal - expenseVal;
-
-      return (
-        <div className="bg-white dark:bg-[#111111] shadow-xl rounded-xl p-3.5 border border-gray-200 dark:border-[#262626] min-w-44 text-xs space-y-1.5 z-50">
-          <p className="font-semibold text-slate-700 dark:text-slate-300 pb-1 border-b border-gray-100 dark:border-[#222222]">
-            {label}
-          </p>
-          <div className="flex items-center justify-between gap-4">
-            <span className="flex items-center gap-1.5 font-medium text-[#2563EB]">
-              <span className="w-2 h-2 rounded-full bg-[#2563EB]" />
-              Income:
-            </span>
-            <span className="font-bold text-slate-900 dark:text-white">
-              {formatAmount(incomeVal)}
-            </span>
-          </div>
-          <div className="flex items-center justify-between gap-4">
-            <span className="flex items-center gap-1.5 font-medium text-[#FA2C37]">
-              <span className="w-2 h-2 rounded-full bg-[#FA2C37]" />
-              Expense:
-            </span>
-            <span className="font-bold text-slate-900 dark:text-white">
-              {formatAmount(expenseVal)}
-            </span>
-          </div>
-          <div className="flex items-center justify-between gap-4 pt-1 border-t border-gray-100 dark:border-[#222222] font-semibold">
-            <span className="text-slate-500 dark:text-gray-400">Net Flow:</span>
-            <span
-              className={
-                net >= 0
-                  ? "text-green-600 dark:text-green-400"
-                  : "text-red-500 dark:text-red-400"
-              }
-            >
-              {net >= 0 ? "+" : ""}
-              {formatAmount(net)}
-            </span>
-          </div>
-        </div>
-      );
+  const formatYAxisTick = (val) => {
+    const converted = convertAmount(val);
+    if (Math.abs(converted) >= 1000) {
+      return `${currency.symbol}${Number((converted / 1000).toFixed(1))}k`;
     }
-    return null;
+    return `${currency.symbol}${Math.round(converted)}`;
   };
 
   const renderLegend = () => {
@@ -170,13 +180,11 @@ const CashFlowChart = ({
               tick={{ fontSize: 11, fill: isDark ? "#888888" : "#94a3b8" }}
               axisLine={false}
               tickLine={false}
-              tickFormatter={(val) =>
-                val >= 1000 ? `${(val / 1000).toFixed(0)}k` : val
-              }
+              tickFormatter={formatYAxisTick}
             />
 
             <Tooltip
-              content={<CustomTooltip />}
+              content={<CustomTooltip formatAmount={formatAmount} />}
               cursor={{
                 fill: isDark
                   ? "rgba(255, 255, 255, 0.04)"
@@ -235,12 +243,10 @@ const CashFlowChart = ({
               tick={{ fontSize: 11, fill: isDark ? "#888888" : "#94a3b8" }}
               axisLine={false}
               tickLine={false}
-              tickFormatter={(val) =>
-                val >= 1000 ? `${(val / 1000).toFixed(0)}k` : val
-              }
+              tickFormatter={formatYAxisTick}
             />
 
-            <Tooltip content={<CustomTooltip />} />
+            <Tooltip content={<CustomTooltip formatAmount={formatAmount} />} />
             <Legend content={renderLegend} />
 
             <Area

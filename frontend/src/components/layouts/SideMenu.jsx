@@ -19,7 +19,6 @@ const SideMenu = ({ activeMenu, onItemClick, onClose, isMobile = false }) => {
   };
 
   const handleLogout = () => {
-    localStorage.clear();
     clearUser();
     navigate("/login");
   };

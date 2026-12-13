@@ -1,7 +1,15 @@
 const multer = require("multer");
 const path = require("path");
 const fs = require("fs");
+const crypto = require("crypto");
 
+const MIME_TO_EXT = {
+  "image/jpeg": ".jpg",
+  "image/jpg": ".jpg",
+  "image/png": ".png",
+  "image/gif": ".gif",
+  "image/webp": ".webp",
+};
 
 const storage = multer.diskStorage({
   destination: (req, file, cb) => {
@@ -10,15 +18,17 @@ const storage = multer.diskStorage({
     cb(null, uploadDir);
   },
   filename: (req, file, cb) => {
-    const uniqueSuffix = Date.now() + "-" + Math.round(Math.random() * 1e9);
-    cb(null, uniqueSuffix + path.extname(file.originalname));
+    const ext = MIME_TO_EXT[file.mimetype] || ".png";
+    const uniqueSuffix = `${Date.now()}-${crypto.randomBytes(8).toString("hex")}`;
+    cb(null, uniqueSuffix + ext);
   },
 });
 
 const fileFilter = (req, file, cb) => {
-  const allowed = ["image/jpeg", "image/png", "image/gif", "image/webp", "application/pdf"];
-  if (allowed.includes(file.mimetype)) cb(null, true);
-  else cb(new Error("Only images and PDFs are allowed"), false);
+  const ext = path.extname(file.originalname || "").toLowerCase();
+  const allowedExts = [".jpg", ".jpeg", ".png", ".gif", ".webp"];
+  if (MIME_TO_EXT[file.mimetype] && allowedExts.includes(ext)) cb(null, true);
+  else cb(new Error("Only image files (.jpg, .png, .gif, .webp) are allowed"), false);
 };
 
 const upload = multer({ storage, fileFilter, limits: { fileSize: 5 * 1024 * 1024 } });

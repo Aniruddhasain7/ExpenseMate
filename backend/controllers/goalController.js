@@ -1,23 +1,42 @@
 const Goal = require("../models/Goal");
+const {
+  isValidObjectIdHex,
+  parsePositiveNumber,
+  parseNonNegativeNumber,
+  parseValidDate,
+} = require("../utils/validation");
 
 exports.createGoal = async (req, res) => {
   const userId = req.user.id;
-  const { title, targetAmount, currentAmount, deadline, category, icon } = req.body;
+  const { title, targetAmount, currentAmount, deadline, category, icon } = req.body || {};
+  const cleanTitle = typeof title === "string" ? title.trim() : "";
+  const parsedTarget = parsePositiveNumber(targetAmount);
+  const parsedCurrent =
+    currentAmount !== undefined && currentAmount !== "" && currentAmount !== null
+      ? parseNonNegativeNumber(currentAmount)
+      : 0;
+  const parsedDeadline = deadline ? parseValidDate(deadline) : null;
 
-  if (!title || !targetAmount || isNaN(targetAmount) || Number(targetAmount) <= 0) {
+  if (!cleanTitle || parsedTarget === null) {
     return res.status(400).json({ message: "Valid title and target amount are required" });
+  }
+  if (parsedCurrent === null) {
+    return res.status(400).json({ message: "Current amount must be a non-negative number" });
+  }
+  if (deadline && !parsedDeadline) {
+    return res.status(400).json({ message: "Invalid deadline date" });
   }
 
   try {
     const goal = new Goal({
       userId,
-      title,
-      targetAmount: Number(targetAmount),
-      currentAmount: Number(currentAmount) || 0,
-      deadline: deadline ? new Date(deadline) : null,
-      category: category || "General",
+      title: cleanTitle,
+      targetAmount: parsedTarget,
+      currentAmount: parsedCurrent,
+      deadline: parsedDeadline,
+      category: (typeof category === "string" && category.trim()) || "General",
       icon: icon || "🎯",
-      isCompleted: Number(currentAmount) >= Number(targetAmount),
+      isCompleted: parsedCurrent >= parsedTarget,
     });
 
     await goal.save();
@@ -83,9 +102,13 @@ exports.getGoals = async (req, res) => {
 exports.depositToGoal = async (req, res) => {
   const userId = req.user.id;
   const { id } = req.params;
-  const { amount } = req.body;
+  const { amount } = req.body || {};
+  const parsedAmount = parsePositiveNumber(amount);
 
-  if (!amount || isNaN(amount) || Number(amount) <= 0) {
+  if (!isValidObjectIdHex(id)) {
+    return res.status(400).json({ message: "Invalid goal ID" });
+  }
+  if (parsedAmount === null) {
     return res.status(400).json({ message: "Valid deposit amount is required" });
   }
 
@@ -95,7 +118,7 @@ exports.depositToGoal = async (req, res) => {
       return res.status(404).json({ message: "Savings goal not found" });
     }
 
-    goal.currentAmount = (goal.currentAmount || 0) + Number(amount);
+    goal.currentAmount = (goal.currentAmount || 0) + parsedAmount;
     if (goal.currentAmount >= goal.targetAmount) {
       goal.isCompleted = true;
     }
@@ -110,7 +133,11 @@ exports.depositToGoal = async (req, res) => {
 exports.updateGoal = async (req, res) => {
   const userId = req.user.id;
   const { id } = req.params;
-  const { title, targetAmount, currentAmount, deadline, category, icon } = req.body;
+  const { title, targetAmount, currentAmount, deadline, category, icon } = req.body || {};
+
+  if (!isValidObjectIdHex(id)) {
+    return res.status(400).json({ message: "Invalid goal ID" });
+  }
 
   try {
     const goal = await Goal.findOne({ _id: id, userId });
@@ -118,11 +145,33 @@ exports.updateGoal = async (req, res) => {
       return res.status(404).json({ message: "Savings goal not found" });
     }
 
-    if (title) goal.title = title;
-    if (targetAmount !== undefined) goal.targetAmount = Number(targetAmount);
-    if (currentAmount !== undefined) goal.currentAmount = Number(currentAmount);
-    if (deadline !== undefined) goal.deadline = deadline ? new Date(deadline) : null;
-    if (category) goal.category = category;
+    if (typeof title === "string" && title.trim()) goal.title = title.trim();
+    if (targetAmount !== undefined) {
+      const parsedTarget = parsePositiveNumber(targetAmount);
+      if (parsedTarget === null) {
+        return res.status(400).json({ message: "Target amount must be a positive number" });
+      }
+      goal.targetAmount = parsedTarget;
+    }
+    if (currentAmount !== undefined) {
+      const parsedCurrent = parseNonNegativeNumber(currentAmount);
+      if (parsedCurrent === null) {
+        return res.status(400).json({ message: "Current amount must be a non-negative number" });
+      }
+      goal.currentAmount = parsedCurrent;
+    }
+    if (deadline !== undefined) {
+      if (!deadline) {
+        goal.deadline = null;
+      } else {
+        const parsedDeadline = parseValidDate(deadline);
+        if (!parsedDeadline) {
+          return res.status(400).json({ message: "Invalid deadline date" });
+        }
+        goal.deadline = parsedDeadline;
+      }
+    }
+    if (typeof category === "string" && category.trim()) goal.category = category.trim();
     if (icon) goal.icon = icon;
     goal.isCompleted = (goal.currentAmount || 0) >= (goal.targetAmount || 0);
 
@@ -136,6 +185,10 @@ exports.updateGoal = async (req, res) => {
 exports.deleteGoal = async (req, res) => {
   const userId = req.user.id;
   const { id } = req.params;
+
+  if (!isValidObjectIdHex(id)) {
+    return res.status(400).json({ message: "Invalid goal ID" });
+  }
 
   try {
     const deleted = await Goal.findOneAndDelete({ _id: id, userId });

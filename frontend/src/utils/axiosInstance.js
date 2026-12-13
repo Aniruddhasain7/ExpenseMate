@@ -32,7 +32,10 @@ axiosInstance.interceptors.response.use(
   (error) => {
     if (error.response) {
       if (error.response.status === 401) {
-        if (navigateToLogin) {
+        localStorage.removeItem("token");
+        localStorage.removeItem("user");
+        const path = window.location.pathname;
+        if (navigateToLogin && path !== "/login" && path !== "/signup") {
           navigateToLogin("/login");
         }
       } else if (error.response.status >= 500) {

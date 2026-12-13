@@ -60,12 +60,22 @@ export const CurrencyProvider = ({ children }) => {
     return num * currentRate;
   };
 
+  const toINR = (displayAmount) => {
+    const num = Number(displayAmount) || 0;
+    if (activeCurrency.code === "INR" || !currentRate) return num;
+    return Math.round((num / currentRate) * 100) / 100;
+  };
+
   const formatAmount = (inrAmount, showDecimals = false) => {
     const converted = convertAmount(inrAmount);
-    const formatted = showDecimals || (activeCurrency.code !== "INR" && activeCurrency.code !== "JPY")
-      ? converted.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-      : Math.round(converted).toLocaleString("en-IN");
-    return `${activeCurrency.symbol}${formatted}`;
+    const isNegative = converted < 0;
+    const absVal = Math.abs(converted);
+    const useDecimals =
+      showDecimals || (activeCurrency.code !== "INR" && activeCurrency.code !== "JPY");
+    const formatted = useDecimals
+      ? absVal.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+      : Math.round(absVal).toLocaleString(activeCurrency.code === "INR" ? "en-IN" : "en-US");
+    return `${isNegative ? "-" : ""}${activeCurrency.symbol}${formatted}`;
   };
 
   const setCurrency = (code) => {
@@ -80,6 +90,7 @@ export const CurrencyProvider = ({ children }) => {
         currencies: CURRENCIES,
         setCurrency,
         convertAmount,
+        toINR,
         formatAmount,
         rates,
       }}

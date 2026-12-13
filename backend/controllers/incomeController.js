@@ -1,21 +1,32 @@
 const xlsx = require("xlsx");
 const Income = require("../models/Income");
 const { processUserRecurring } = require("./recurringController");
+const {
+  isValidObjectIdHex,
+  escapeRegex,
+  sanitizeSpreadsheetCell,
+  parsePositiveNumber,
+  parseValidDate,
+  parseEndDate,
+} = require("../utils/validation");
 
 exports.addIncome = async (req, res) => {
   try {
-    const { icon, source, amount, date } = req.body;
+    const { icon, source, amount, date } = req.body || {};
+    const cleanSource = typeof source === "string" ? source.trim() : "";
+    const parsedAmount = parsePositiveNumber(amount);
+    const parsedDate = parseValidDate(date);
 
-    if (!source || !amount || !date) {
-      return res.status(400).json({ message: "All fields are required" });
+    if (!cleanSource || parsedAmount === null || !parsedDate) {
+      return res.status(400).json({ message: "Valid source, positive amount, and date are required" });
     }
 
     const newIncome = await Income.create({
       userId: req.user._id, 
       icon,
-      source,
-      amount,
-      date: new Date(date),
+      source: cleanSource,
+      amount: parsedAmount,
+      date: parsedDate,
     });
 
     res.status(201).json(newIncome);
@@ -31,16 +42,28 @@ exports.getAllIncome = async (req, res) => {
     const { search, startDate, endDate, minAmount, maxAmount } = req.query;
     const filter = { userId: req.user._id };
 
-    if (search) filter.source = { $regex: search, $options: "i" };
+    if (search) filter.source = { $regex: escapeRegex(search), $options: "i" };
     if (startDate || endDate) {
+      const parsedStart = startDate ? parseValidDate(startDate) : null;
+      const parsedEnd = endDate ? parseEndDate(endDate) : null;
+      if ((startDate && !parsedStart) || (endDate && !parsedEnd)) {
+        return res.status(400).json({ message: "Invalid date filter" });
+      }
       filter.date = {};
-      if (startDate) filter.date.$gte = new Date(startDate);
-      if (endDate) filter.date.$lte = new Date(endDate);
+      if (parsedStart) filter.date.$gte = parsedStart;
+      if (parsedEnd) filter.date.$lte = parsedEnd;
     }
-    if (minAmount || maxAmount) {
-      filter.amount = {};
-      if (minAmount) filter.amount.$gte = Number(minAmount);
-      if (maxAmount) filter.amount.$lte = Number(maxAmount);
+    if (minAmount !== undefined || maxAmount !== undefined) {
+      const min = minAmount !== undefined && minAmount !== "" ? Number(minAmount) : null;
+      const max = maxAmount !== undefined && maxAmount !== "" ? Number(maxAmount) : null;
+      if ((min !== null && !Number.isFinite(min)) || (max !== null && !Number.isFinite(max))) {
+        return res.status(400).json({ message: "Invalid amount filter" });
+      }
+      if (min !== null || max !== null) {
+        filter.amount = {};
+        if (min !== null) filter.amount.$gte = min;
+        if (max !== null) filter.amount.$lte = max;
+      }
     }
 
     const income = await Income.find(filter).sort({ date: -1 });
@@ -53,7 +76,16 @@ exports.getAllIncome = async (req, res) => {
 
 exports.deleteIncome = async (req, res) => {
   try {
-    await Income.findByIdAndDelete(req.params.id);
+    if (!isValidObjectIdHex(req.params.id)) {
+      return res.status(400).json({ message: "Invalid income ID" });
+    }
+    const deleted = await Income.findOneAndDelete({
+      _id: req.params.id,
+      userId: req.user._id,
+    });
+    if (!deleted) {
+      return res.status(404).json({ message: "Income not found" });
+    }
     res.status(200).json({ message: "Income deleted successfully" });
   } catch (error) {
     res.status(500).json({ message: "Server Error" });
@@ -80,7 +112,7 @@ exports.downloadIncomeExcel = async (req, res) => {
             year: "numeric",
           })
         : "N/A",
-      Source: item.source || "Other",
+      Source: sanitizeSpreadsheetCell(item.source || "Other"),
       Amount: Number(item.amount || 0),
     }));
 

@@ -1,7 +1,5 @@
 import {
   LuLayoutDashboard,
-  LuHandCoins,
-  LuWalletMinimal,
   LuArrowLeftRight,
   LuLogOut,
   LuRepeat,

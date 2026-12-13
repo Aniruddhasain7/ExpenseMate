@@ -1,42 +1,83 @@
-import React, { useState, useRef, useCallback } from "react";
-import { LuUpload, LuScanLine, LuX, LuCircleCheck } from "react-icons/lu";
+import React, { useState, useRef, useCallback, useEffect } from "react";
+import { LuUpload, LuScanLine, LuX, LuCircleCheck, LuCircleAlert } from "react-icons/lu";
 import { createWorker } from "tesseract.js";
+import { useCurrency } from "../../context/CurrencyContext";
+
+const formatLocalDate = (d) => {
+  const year = d.getFullYear();
+  const month = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+};
 
 const parseAmount = (text) => {
   const patterns = [
-    /(?:total|amount|grand\s*total|net\s*total|subtotal|sum)[^\d]*?([\d,]+\.?\d*)/i,
-    /₹\s*([\d,]+\.?\d*)/,
-    /rs\.?\s*([\d,]+\.?\d*)/i,
-    /inr\s*([\d,]+\.?\d*)/i,
+    /(?:grand\s*total|net\s*total|total\s*amount|total|amount|sum)[:\s₹rsinr]*([\d,]*\d(?:\.\d{1,2})?)/i,
+    /₹\s*([\d,]*\d(?:\.\d{1,2})?)/,
+    /rs\.?\s*([\d,]*\d(?:\.\d{1,2})?)/i,
+    /inr\s*([\d,]*\d(?:\.\d{1,2})?)/i,
+    /subtotal[:\s₹rsinr]*([\d,]*\d(?:\.\d{1,2})?)/i,
   ];
   for (const pattern of patterns) {
     const match = text.match(pattern);
     if (match) {
-      return parseFloat(match[1].replace(/,/g, ""));
+      const parsed = parseFloat(match[1].replace(/,/g, ""));
+      if (!Number.isNaN(parsed) && parsed > 0) return parsed;
     }
   }
 
-  const numbers = [...text.matchAll(/[\d,]+\.?\d*/g)]
+  const numbers = [...text.matchAll(/[\d,]*\d(?:\.\d{1,2})?/g)]
     .map((m) => parseFloat(m[0].replace(/,/g, "")))
-    .filter((n) => n > 0 && n < 1000000);
+    .filter((n) => Number.isFinite(n) && n > 0 && n < 1000000);
   return numbers.length ? Math.max(...numbers) : null;
 };
 
+const MONTHS = {
+  jan: 0,
+  feb: 1,
+  mar: 2,
+  apr: 3,
+  may: 4,
+  jun: 5,
+  jul: 6,
+  aug: 7,
+  sep: 8,
+  oct: 9,
+  nov: 10,
+  dec: 11,
+};
+
 const parseDate = (text) => {
-  const patterns = [
-    /(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})/,
-    /(\d{1,2})\s+(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)\w*\s+(\d{2,4})/i,
-  ];
-  for (const p of patterns) {
-    const m = text.match(p);
-    if (m) {
-      try {
-        const d = new Date(m[0]);
-        if (!isNaN(d)) return d.toISOString().split("T")[0];
-      } catch (_) {}
+  const numericMatch = text.match(/(\d{1,2})[/-](\d{1,2})[/-](\d{2,4})/);
+  if (numericMatch) {
+    const first = Number(numericMatch[1]);
+    const second = Number(numericMatch[2]);
+    let year = Number(numericMatch[3]);
+    if (year < 100) year += 2000;
+
+    // Treat first as day (DD/MM/YYYY) unless second > 12 (MM/DD/YYYY)
+    const day = second > 12 && first <= 12 ? second : first;
+    const month = second > 12 && first <= 12 ? first : second;
+
+    if (month >= 1 && month <= 12 && day >= 1 && day <= 31) {
+      const d = new Date(year, month - 1, day);
+      if (!Number.isNaN(d.getTime())) return formatLocalDate(d);
     }
   }
-  return new Date().toISOString().split("T")[0];
+
+  const textMonthMatch = text.match(
+    /(\d{1,2})\s+(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)\w*\s+(\d{2,4})/i
+  );
+  if (textMonthMatch) {
+    const day = Number(textMonthMatch[1]);
+    const month = MONTHS[textMonthMatch[2].toLowerCase()];
+    let year = Number(textMonthMatch[3]);
+    if (year < 100) year += 2000;
+    const d = new Date(year, month, day);
+    if (!Number.isNaN(d.getTime())) return formatLocalDate(d);
+  }
+
+  return formatLocalDate(new Date());
 };
 
 const guessCategory = (text) => {
@@ -51,57 +92,74 @@ const guessCategory = (text) => {
 };
 
 const ReceiptScanner = ({ onDataExtracted }) => {
+  const { currency } = useCurrency();
   const [preview, setPreview] = useState(null);
   const [scanning, setScanning] = useState(false);
   const [progress, setProgress] = useState(0);
   const [extracted, setExtracted] = useState(null);
-  const [rawText, setRawText] = useState("");
+  const [scanError, setScanError] = useState("");
   const fileRef = useRef(null);
-  const dropRef = useRef(null);
+  const scanIdRef = useRef(0);
+
+  useEffect(() => {
+    return () => {
+      if (preview) URL.revokeObjectURL(preview);
+    };
+  }, [preview]);
 
   const processFile = useCallback(async (file) => {
     if (!file) return;
+    if (!file.type || !file.type.startsWith("image/")) {
+      setScanError("Please upload a valid image file (JPG, PNG, or WEBP).");
+      return;
+    }
+
+    const currentScanId = ++scanIdRef.current;
     const url = URL.createObjectURL(file);
     setPreview(url);
     setScanning(true);
     setProgress(0);
     setExtracted(null);
-    setRawText("");
+    setScanError("");
 
+    let worker;
     try {
-      const worker = await createWorker("eng", 1, {
+      worker = await createWorker("eng", 1, {
         logger: (m) => {
-          if (m.status === "recognizing text") {
+          if (m.status === "recognizing text" && currentScanId === scanIdRef.current) {
             setProgress(Math.round(m.progress * 100));
           }
         },
       });
 
       const { data } = await worker.recognize(file);
-      await worker.terminate();
+      if (currentScanId !== scanIdRef.current) return;
 
-      const text = data.text;
-      setRawText(text);
-
-      const result = {
+      const text = data.text || "";
+      setExtracted({
         amount: parseAmount(text),
         date: parseDate(text),
         category: guessCategory(text),
         description: text.split("\n")[0]?.trim().slice(0, 60) || "",
-      };
-
-      setExtracted(result);
+      });
     } catch (err) {
+      if (currentScanId !== scanIdRef.current) return;
       console.error("OCR Error:", err);
+      setScanError("Could not read text from this image. You can enter the details manually below.");
       setExtracted({
         amount: null,
-        date: new Date().toISOString().split("T")[0],
+        date: formatLocalDate(new Date()),
         category: "Other",
         description: "",
       });
     } finally {
-      setScanning(false);
-      setProgress(100);
+      if (worker) {
+        await worker.terminate().catch(() => {});
+      }
+      if (currentScanId === scanIdRef.current) {
+        setScanning(false);
+        setProgress(100);
+      }
     }
   }, []);
 
@@ -121,18 +179,26 @@ const ReceiptScanner = ({ onDataExtracted }) => {
   };
 
   const handleReset = () => {
+    scanIdRef.current += 1;
     setPreview(null);
     setExtracted(null);
-    setRawText("");
+    setScanning(false);
+    setScanError("");
     setProgress(0);
     if (fileRef.current) fileRef.current.value = "";
   };
 
   return (
     <div className="space-y-4">
+      {scanError && (
+        <div className="flex items-center gap-2 text-xs font-medium text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-[#281c09] border border-amber-200 dark:border-[#422d0e] rounded-xl px-3.5 py-2.5">
+          <LuCircleAlert size={16} className="shrink-0" />
+          <span>{scanError}</span>
+        </div>
+      )}
+
       {!preview && (
         <div
-          ref={dropRef}
           onDragOver={(e) => e.preventDefault()}
           onDrop={handleDrop}
           onClick={() => fileRef.current?.click()}
@@ -143,16 +209,16 @@ const ReceiptScanner = ({ onDataExtracted }) => {
           </div>
           <div className="text-center">
             <p className="text-sm font-semibold text-slate-800 dark:text-white">
-              Drag & drop your receipt image
+              Drag &amp; drop your receipt image
             </p>
             <p className="text-xs text-slate-400 dark:text-gray-400 mt-1">
-              or click to browse (JPG, PNG, PDF)
+              or click to browse (JPG, PNG, WEBP)
             </p>
           </div>
           <input
             ref={fileRef}
             type="file"
-            accept="image/*,application/pdf"
+            accept="image/jpeg,image/png,image/webp"
             className="hidden"
             onChange={handleFileChange}
           />
@@ -167,6 +233,7 @@ const ReceiptScanner = ({ onDataExtracted }) => {
             className="w-full max-h-60 object-contain rounded-xl border border-slate-200 dark:border-[#262626] bg-slate-50 dark:bg-[#0c0c0c]"
           />
           <button
+            type="button"
             onClick={handleReset}
             className="absolute top-2 right-2 bg-white dark:bg-[#181818] rounded-full p-1.5 shadow-md text-slate-500 hover:text-rose-500 dark:text-gray-400 dark:hover:text-rose-400 cursor-pointer border border-slate-200 dark:border-[#282828]"
             aria-label="Remove image"
@@ -201,7 +268,7 @@ const ReceiptScanner = ({ onDataExtracted }) => {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="text-xs text-slate-600 dark:text-gray-400 font-medium">
-                Amount (₹)
+                Amount ({currency.symbol})
               </label>
               <input
                 type="number"
@@ -258,12 +325,14 @@ const ReceiptScanner = ({ onDataExtracted }) => {
 
           <div className="flex gap-3 justify-end pt-1">
             <button
+              type="button"
               onClick={handleReset}
               className="text-sm text-slate-600 dark:text-gray-400 hover:text-slate-800 dark:hover:text-white px-4 py-2 rounded-xl border border-slate-200 dark:border-[#282828] hover:bg-slate-50 dark:hover:bg-[#1c1c1c] cursor-pointer transition-colors"
             >
               Scan Another
             </button>
             <button
+              type="button"
               onClick={handleUseData}
               className="text-sm text-white bg-green-500 hover:bg-green-600 px-5 py-2 rounded-xl font-medium cursor-pointer transition-colors shadow-sm"
             >

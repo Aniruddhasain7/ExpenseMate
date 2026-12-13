@@ -29,6 +29,133 @@ const QUICK_PROMPTS = [
   "⚡ Analyze my recurring subscriptions",
 ];
 
+const MarkdownMessage = ({ content }) => {
+  return (
+    <div className="copilot-markdown leading-relaxed text-xs sm:text-sm">
+      <ReactMarkdown
+        remarkPlugins={[remarkGfm]}
+        components={{
+          h1: (props) => (
+            <h3
+              className="font-bold text-base sm:text-lg text-slate-900 dark:text-white mt-3 mb-1.5 flex items-center gap-1.5"
+              {...props}
+            />
+          ),
+          h2: (props) => (
+            <h3
+              className="font-bold text-base sm:text-lg text-slate-900 dark:text-white mt-3 mb-1.5 flex items-center gap-1.5"
+              {...props}
+            />
+          ),
+          h3: (props) => (
+            <h4
+              className="font-bold text-sm sm:text-base text-slate-900 dark:text-white mt-2.5 mb-1"
+              {...props}
+            />
+          ),
+          h4: (props) => (
+            <h5
+              className="font-semibold text-xs sm:text-sm text-slate-900 dark:text-white uppercase tracking-wider mt-2.5 mb-1"
+              {...props}
+            />
+          ),
+          p: (props) => (
+            <p
+              className="text-xs sm:text-sm leading-relaxed my-1.5 text-slate-800 dark:text-gray-200"
+              {...props}
+            />
+          ),
+          ul: (props) => (
+            <ul
+              className="list-disc pl-5 my-2 space-y-1 text-xs sm:text-sm text-slate-700 dark:text-gray-300"
+              {...props}
+            />
+          ),
+          ol: (props) => (
+            <ol
+              className="list-decimal pl-5 my-2 space-y-1 text-xs sm:text-sm text-slate-700 dark:text-gray-300"
+              {...props}
+            />
+          ),
+          li: (props) => <li className="leading-relaxed my-0.5" {...props} />,
+          strong: (props) => (
+            <strong
+              className="font-semibold text-slate-900 dark:text-white"
+              {...props}
+            />
+          ),
+          em: (props) => (
+            <em
+              className="italic text-slate-700 dark:text-gray-300"
+              {...props}
+            />
+          ),
+          blockquote: (props) => (
+            <blockquote
+              className="my-2.5 pl-3.5 pr-4 py-2 border-l-4 border-green-500 bg-green-500/10 dark:bg-green-500/15 rounded-r-xl text-xs sm:text-sm text-slate-800 dark:text-gray-200 font-medium leading-relaxed"
+              {...props}
+            />
+          ),
+          table: (props) => (
+            <div className="overflow-x-auto my-3 rounded-xl border border-slate-200 dark:border-[#262626] bg-white dark:bg-[#111111] shadow-xs">
+              <table
+                className="w-full text-xs text-left border-collapse"
+                {...props}
+              />
+            </div>
+          ),
+          thead: (props) => (
+            <thead
+              className="bg-slate-100/90 dark:bg-[#1c1c1c] text-slate-900 dark:text-white font-semibold border-b border-slate-200 dark:border-[#262626]"
+              {...props}
+            />
+          ),
+          th: (props) => (
+            <th
+              className="px-3.5 py-2.5 text-xs font-semibold text-slate-800 dark:text-gray-200 border-r last:border-r-0 border-slate-200/70 dark:border-[#262626]"
+              {...props}
+            />
+          ),
+          tbody: (props) => (
+            <tbody
+              className="divide-y divide-slate-100 dark:divide-[#222222]"
+              {...props}
+            />
+          ),
+          tr: (props) => (
+            <tr
+              className="hover:bg-slate-50/80 dark:hover:bg-[#171717] transition-colors"
+              {...props}
+            />
+          ),
+          td: (props) => (
+            <td
+              className="px-3.5 py-2 text-xs text-slate-700 dark:text-gray-300 border-r last:border-r-0 border-slate-200/70 dark:border-[#262626] whitespace-nowrap"
+              {...props}
+            />
+          ),
+          code: ({ children, ...props }) => (
+            <code
+              className="px-1.5 py-0.5 rounded bg-slate-200/70 dark:bg-[#222222] text-green-600 dark:text-green-400 text-xs font-mono"
+              {...props}
+            >
+              {children}
+            </code>
+          ),
+          hr: (props) => (
+            <hr
+              className="my-3 border-slate-200 dark:border-[#262626]"
+              {...props}
+            />
+          ),
+        }}
+      >
+        {content}
+      </ReactMarkdown>
+    </div>
+  );
+};
+
 const AICopilot = () => {
   useUserAuth();
   const { formatAmount } = useCurrency();
@@ -58,7 +185,9 @@ const AICopilot = () => {
   };
 
   useEffect(() => {
-    scrollToBottom();
+    if (messages.length > 1 || isTyping) {
+      scrollToBottom();
+    }
   }, [messages, isTyping]);
 
   useEffect(() => {
@@ -75,7 +204,7 @@ const AICopilot = () => {
     } catch (err) {
       console.error("Audit error:", err);
       toast.error(
-        err.response?.data?.message || "Failed to generate financial audit",
+        err.customMessage || err.response?.data?.message || "Failed to generate financial audit",
       );
     } finally {
       setAuditLoading(false);
@@ -124,6 +253,7 @@ const AICopilot = () => {
     } catch (err) {
       console.error("Copilot chat error:", err);
       const errMsg =
+        err.customMessage ||
         err.response?.data?.error ||
         err.response?.data?.message ||
         "Failed to reach AI Copilot.";
@@ -160,135 +290,6 @@ const AICopilot = () => {
       },
     ]);
     toast.success("Conversation cleared");
-  };
-
-  const MarkdownMessage = ({ content }) => {
-    return (
-      <div className="copilot-markdown leading-relaxed text-xs sm:text-sm">
-        <ReactMarkdown
-          remarkPlugins={[remarkGfm]}
-          components={{
-            h1: ({ node, ...props }) => (
-              <h3
-                className="font-bold text-base sm:text-lg text-slate-900 dark:text-white mt-3 mb-1.5 flex items-center gap-1.5"
-                {...props}
-              />
-            ),
-            h2: ({ node, ...props }) => (
-              <h3
-                className="font-bold text-base sm:text-lg text-slate-900 dark:text-white mt-3 mb-1.5 flex items-center gap-1.5"
-                {...props}
-              />
-            ),
-            h3: ({ node, ...props }) => (
-              <h4
-                className="font-bold text-sm sm:text-base text-slate-900 dark:text-white mt-2.5 mb-1"
-                {...props}
-              />
-            ),
-            h4: ({ node, ...props }) => (
-              <h5
-                className="font-semibold text-xs sm:text-sm text-slate-900 dark:text-white uppercase tracking-wider mt-2.5 mb-1"
-                {...props}
-              />
-            ),
-            p: ({ node, ...props }) => (
-              <p
-                className="text-xs sm:text-sm leading-relaxed my-1.5 text-slate-800 dark:text-gray-200"
-                {...props}
-              />
-            ),
-            ul: ({ node, ...props }) => (
-              <ul
-                className="list-disc pl-5 my-2 space-y-1 text-xs sm:text-sm text-slate-700 dark:text-gray-300"
-                {...props}
-              />
-            ),
-            ol: ({ node, ...props }) => (
-              <ol
-                className="list-decimal pl-5 my-2 space-y-1 text-xs sm:text-sm text-slate-700 dark:text-gray-300"
-                {...props}
-              />
-            ),
-            li: ({ node, ...props }) => (
-              <li className="leading-relaxed my-0.5" {...props} />
-            ),
-            strong: ({ node, ...props }) => (
-              <strong
-                className="font-semibold text-slate-900 dark:text-white"
-                {...props}
-              />
-            ),
-            em: ({ node, ...props }) => (
-              <em
-                className="italic text-slate-700 dark:text-gray-300"
-                {...props}
-              />
-            ),
-            blockquote: ({ node, ...props }) => (
-              <blockquote
-                className="my-2.5 pl-3.5 pr-4 py-2 border-l-4 border-green-500 bg-green-500/10 dark:bg-green-500/15 rounded-r-xl text-xs sm:text-sm text-slate-800 dark:text-gray-200 font-medium leading-relaxed"
-                {...props}
-              />
-            ),
-            table: ({ node, ...props }) => (
-              <div className="overflow-x-auto my-3 rounded-xl border border-slate-200 dark:border-[#262626] bg-white dark:bg-[#111111] shadow-xs">
-                <table
-                  className="w-full text-xs text-left border-collapse"
-                  {...props}
-                />
-              </div>
-            ),
-            thead: ({ node, ...props }) => (
-              <thead
-                className="bg-slate-100/90 dark:bg-[#1c1c1c] text-slate-900 dark:text-white font-semibold border-b border-slate-200 dark:border-[#262626]"
-                {...props}
-              />
-            ),
-            th: ({ node, ...props }) => (
-              <th
-                className="px-3.5 py-2.5 text-xs font-semibold text-slate-800 dark:text-gray-200 border-r last:border-r-0 border-slate-200/70 dark:border-[#262626]"
-                {...props}
-              />
-            ),
-            tbody: ({ node, ...props }) => (
-              <tbody
-                className="divide-y divide-slate-100 dark:divide-[#222222]"
-                {...props}
-              />
-            ),
-            tr: ({ node, ...props }) => (
-              <tr
-                className="hover:bg-slate-50/80 dark:hover:bg-[#171717] transition-colors"
-                {...props}
-              />
-            ),
-            td: ({ node, ...props }) => (
-              <td
-                className="px-3.5 py-2 text-xs text-slate-700 dark:text-gray-300 border-r last:border-r-0 border-slate-200/70 dark:border-[#262626] whitespace-nowrap"
-                {...props}
-              />
-            ),
-            code: ({ node, inline, className, children, ...props }) => (
-              <code
-                className="px-1.5 py-0.5 rounded bg-slate-200/70 dark:bg-[#222222] text-green-600 dark:text-green-400 text-xs font-mono"
-                {...props}
-              >
-                {children}
-              </code>
-            ),
-            hr: ({ node, ...props }) => (
-              <hr
-                className="my-3 border-slate-200 dark:border-[#262626]"
-                {...props}
-              />
-            ),
-          }}
-        >
-          {content}
-        </ReactMarkdown>
-      </div>
-    );
   };
 
   const healthScore = auditData?.healthScore ?? 75;

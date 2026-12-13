@@ -13,7 +13,7 @@ const QUICK_INCOME_PRESETS = [
 ];
 
 const AddIncomeForm = ({ onAddIncome }) => {
-  const { currency } = useCurrency();
+  const { currency, toINR } = useCurrency();
   const [income, setIncome] = useState({
     source: "",
     amount: "",
@@ -40,16 +40,19 @@ const AddIncomeForm = ({ onAddIncome }) => {
     setUserPickedCustomIcon(false);
   };
 
-  const handleSubmit = () => {
+  const handleSubmit = (e) => {
+    e.preventDefault();
     const finalIcon = income.icon || getDefaultCategoryIcon(income.source, "income");
+    const parsedAmount = Number(income.amount);
     onAddIncome({
       ...income,
+      amount: parsedAmount > 0 ? toINR(parsedAmount) : income.amount,
       icon: finalIcon,
     });
   };
 
   return (
-    <div className="space-y-4">
+    <form onSubmit={handleSubmit} className="space-y-4">
       <EmojiPickerPopup
         icon={income.icon || (income.source ? getDefaultCategoryIcon(income.source, "income") : "")}
         type="income"
@@ -98,6 +101,7 @@ const AddIncomeForm = ({ onAddIncome }) => {
         <div className="input-box">
           <input
             type="number"
+            step="any"
             value={income.amount}
             onChange={({ target }) => setIncome((prev) => ({ ...prev, amount: target.value }))}
             placeholder="e.g. 5000"
@@ -122,14 +126,13 @@ const AddIncomeForm = ({ onAddIncome }) => {
 
       <div className="flex justify-end pt-2">
         <button
-          type="button"
+          type="submit"
           className="w-full sm:w-auto px-6 py-2.5 rounded-xl font-semibold text-white bg-[#2563EB] hover:bg-blue-700 shadow-md shadow-blue-500/20 transition-all cursor-pointer"
-          onClick={handleSubmit}
         >
           Add Income
         </button>
       </div>
-    </div>
+    </form>
   );
 };
 

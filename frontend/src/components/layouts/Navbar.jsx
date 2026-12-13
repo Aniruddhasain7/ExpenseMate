@@ -23,6 +23,7 @@ const Navbar = ({ activeMenu }) => {
   }, []);
 
   return (
+    <>
     <header className="flex items-center justify-between bg-white dark:bg-[#000000] border-b border-gray-200/70 dark:border-[#222222] py-3 px-5 sm:px-7 sticky top-0 z-30 transition-colors">
       <div className="flex items-center gap-4">
         <button
@@ -113,6 +114,7 @@ const Navbar = ({ activeMenu }) => {
           )}
         </button>
       </div>
+    </header>
 
       {openSideMenu && (
         <div
@@ -132,7 +134,7 @@ const Navbar = ({ activeMenu }) => {
           </div>
         </div>
       )}
-    </header>
+    </>
   );
 };
 

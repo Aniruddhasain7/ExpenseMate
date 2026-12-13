@@ -1,7 +1,7 @@
 import React from "react";
 import moment from "moment";
 import { LuTrash2, LuPause, LuPlay, LuRepeat } from "react-icons/lu";
-import { addThousandsSeparator } from "../../utils/helper";
+import { useCurrency } from "../../context/CurrencyContext";
 
 const FREQ_COLORS = {
   daily: "bg-orange-50 text-orange-600 border-orange-200 dark:bg-[#261608] dark:text-orange-400 dark:border-[#40240d]",
@@ -11,6 +11,7 @@ const FREQ_COLORS = {
 };
 
 const RecurringList = ({ items, onDelete, onToggle }) => {
+  const { formatAmount } = useCurrency();
   if (!items || items.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center py-14 text-center">
@@ -75,7 +76,7 @@ const RecurringList = ({ items, onDelete, onToggle }) => {
 
             <p className="text-base font-bold mt-1 text-slate-900 dark:text-white">
               <span className={item.type === "income" ? "text-[#2563EB]" : "text-[#FA2C37]"}>
-                {item.type === "income" ? "+" : "-"}₹{addThousandsSeparator(item.amount)}
+                {item.type === "income" ? "+" : "-"}{formatAmount(item.amount)}
               </span>
             </p>
 
