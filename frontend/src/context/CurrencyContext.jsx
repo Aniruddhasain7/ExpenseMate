@@ -93,6 +93,7 @@ export const CurrencyProvider = ({ children }) => {
         toINR,
         formatAmount,
         rates,
+        exchangeRate: currentRate,
       }}
     >
       {children}

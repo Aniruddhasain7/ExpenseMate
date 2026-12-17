@@ -103,6 +103,128 @@ async function getUserFinancialContext(userId) {
   };
 }
 
+const SUPPORTED_CURRENCIES = {
+  INR: { code: "INR", symbol: "₹", name: "Indian Rupee", defaultRate: 1.0 },
+  USD: { code: "USD", symbol: "$", name: "US Dollar", defaultRate: 0.0116 },
+  EUR: { code: "EUR", symbol: "€", name: "Euro", defaultRate: 0.0108 },
+  GBP: { code: "GBP", symbol: "£", name: "British Pound", defaultRate: 0.0092 },
+  AED: { code: "AED", symbol: "د.إ", name: "UAE Dirham", defaultRate: 0.0426 },
+  CAD: { code: "CAD", symbol: "C$", name: "Canadian Dollar", defaultRate: 0.016 },
+  AUD: { code: "AUD", symbol: "A$", name: "Australian Dollar", defaultRate: 0.0178 },
+  JPY: { code: "JPY", symbol: "¥", name: "Japanese Yen", defaultRate: 1.78 },
+};
+
+/**
+ * Resolves and sanitizes the requested currency configuration against defaults.
+ * All persisted ledger amounts are stored in INR as the base currency.
+ */
+function resolveCurrencyConfig(currencyInput) {
+  const rawCode =
+    typeof currencyInput === "string" ? currencyInput : currencyInput?.code;
+  const normalizedCode =
+    typeof rawCode === "string" && rawCode.trim()
+      ? rawCode.trim().toUpperCase().slice(0, 10)
+      : "INR";
+
+  const known = SUPPORTED_CURRENCIES[normalizedCode];
+  const rawSymbol =
+    typeof currencyInput === "object" && currencyInput !== null
+      ? currencyInput.symbol
+      : undefined;
+  const rawName =
+    typeof currencyInput === "object" && currencyInput !== null
+      ? currencyInput.name
+      : undefined;
+  const rawRate =
+    typeof currencyInput === "object" && currencyInput !== null
+      ? Number(currencyInput.rate)
+      : NaN;
+
+  const symbol =
+    typeof rawSymbol === "string" && rawSymbol.trim()
+      ? rawSymbol.trim().slice(0, 10)
+      : known?.symbol || normalizedCode;
+
+  const name =
+    typeof rawName === "string" && rawName.trim()
+      ? rawName.trim().slice(0, 60)
+      : known?.name || normalizedCode;
+
+  const rate =
+    normalizedCode === "INR"
+      ? 1.0
+      : Number.isFinite(rawRate) && rawRate > 0
+      ? rawRate
+      : known?.defaultRate || 1.0;
+
+  return {
+    code: normalizedCode,
+    symbol,
+    name,
+    rate,
+  };
+}
+
+function convertFromINR(inrAmount, currencyConfig) {
+  const converted = Number(inrAmount || 0) * currencyConfig.rate;
+  const useDecimals = currencyConfig.code !== "INR" && currencyConfig.code !== "JPY";
+  return useDecimals
+    ? Math.round(converted * 100) / 100
+    : Math.round(converted);
+}
+
+function formatCurrencyAmount(inrAmount, currencyConfig) {
+  const converted = Number(inrAmount || 0) * currencyConfig.rate;
+  const isNegative = converted < 0;
+  const absVal = Math.abs(converted);
+  const useDecimals = currencyConfig.code !== "INR" && currencyConfig.code !== "JPY";
+  const formatted = useDecimals
+    ? absVal.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+    : Math.round(absVal).toLocaleString(currencyConfig.code === "INR" ? "en-IN" : "en-US");
+  return `${isNegative ? "-" : ""}${currencyConfig.symbol}${formatted}`;
+}
+
+function convertFinancialContext(financialContext, currencyConfig) {
+  const { overview, categorySpending, budgets, goals, recentExpenseCount } = financialContext;
+
+  const convertedCategorySpending = {};
+  Object.entries(categorySpending || {}).forEach(([cat, amt]) => {
+    convertedCategorySpending[cat] = convertFromINR(amt, currencyConfig);
+  });
+
+  return {
+    currency: {
+      code: currencyConfig.code,
+      symbol: currencyConfig.symbol,
+      name: currencyConfig.name,
+      baseCurrency: "INR",
+      exchangeRateFromINR: currencyConfig.rate,
+    },
+    overview: {
+      totalBalance: convertFromINR(overview.totalBalance, currencyConfig),
+      totalIncome: convertFromINR(overview.totalIncome, currencyConfig),
+      totalExpense: convertFromINR(overview.totalExpense, currencyConfig),
+      savingsRatePercent: overview.savingsRatePercent,
+      topSpendingCategory: overview.topSpendingCategory,
+      topSpendingAmount: convertFromINR(overview.topSpendingAmount, currencyConfig),
+      recurringMonthlyTotal: convertFromINR(overview.recurringMonthlyTotal, currencyConfig),
+    },
+    categorySpending: convertedCategorySpending,
+    budgets: budgets.map((b) => ({
+      ...b,
+      monthlyLimit: convertFromINR(b.monthlyLimit, currencyConfig),
+      spent: convertFromINR(b.spent, currencyConfig),
+      remaining: convertFromINR(b.remaining, currencyConfig),
+    })),
+    goals: goals.map((g) => ({
+      ...g,
+      target: convertFromINR(g.target, currencyConfig),
+      current: convertFromINR(g.current, currencyConfig),
+    })),
+    recentExpenseCount,
+  };
+}
+
 const AI_MODEL = "openai/gpt-oss-20b";
 
 async function callAIChat({ apiKey, messages, jsonMode = false }) {
@@ -142,7 +264,9 @@ async function callAIChat({ apiKey, messages, jsonMode = false }) {
 exports.generateAudit = async (req, res) => {
   try {
     const userId = req.user.id;
+    const currencyConfig = resolveCurrencyConfig(req.body?.currency);
     const financialContext = await getUserFinancialContext(userId);
+    const convertedContext = convertFinancialContext(financialContext, currencyConfig);
     const rawApiKey =
       process.env.GROQ_API_KEY ||
       process.env.AI_API_KEY ||
@@ -152,7 +276,7 @@ exports.generateAudit = async (req, res) => {
       req.body?.apiKey;
     const apiKey = typeof rawApiKey === "string" ? rawApiKey.trim() : "";
 
-    const { overview, categorySpending, budgets, goals } = financialContext;
+    const { overview, budgets, goals } = financialContext;
 
     let baseScore = 60;
     if (overview.savingsRatePercent >= 30) baseScore += 25;
@@ -166,9 +290,13 @@ exports.generateAudit = async (req, res) => {
     if (goals.some((g) => g.isCompleted)) baseScore += 5;
     const finalCalculatedScore = Math.max(10, Math.min(99, baseScore));
 
+    const formattedBalance = formatCurrencyAmount(overview.totalBalance, currencyConfig);
+    const formattedTopSpend = formatCurrencyAmount(overview.topSpendingAmount, currencyConfig);
+
     if (!apiKey) {
       return res.json({
         isLiveAI: false,
+        currency: currencyConfig,
         healthScore: finalCalculatedScore,
         rating:
           finalCalculatedScore >= 80
@@ -178,17 +306,17 @@ exports.generateAudit = async (req, res) => {
             : finalCalculatedScore >= 45
             ? "Fair"
             : "Needs Attention",
-        summary: `You are currently saving ${overview.savingsRatePercent}% of your income with a net balance of $${overview.totalBalance.toLocaleString()}.`,
+        summary: `You are currently saving ${overview.savingsRatePercent}% of your income with a net balance of ${formattedBalance} (${currencyConfig.code}).`,
         strengths: [
           overview.totalBalance >= 0
-            ? `Positive cash balance of $${overview.totalBalance.toLocaleString()}`
+            ? `Positive cash balance of ${formattedBalance}`
             : "Active tracking enabled to optimize cash flow",
           goals.length > 0 ? `${goals.length} active savings goals set` : "Ready to set your first savings goal",
           overview.savingsRatePercent > 0 ? `Savings rate is currently ${overview.savingsRatePercent}%` : "Income and expenses actively monitored",
         ],
         alerts: [
           overview.topSpendingCategory !== "None"
-            ? `Top spending area is ${overview.topSpendingCategory} ($${overview.topSpendingAmount.toLocaleString()})`
+            ? `Top spending area is ${overview.topSpendingCategory} (${formattedTopSpend})`
             : "Log more expenses to identify leak patterns",
           overBudgetCount > 0 ? `${overBudgetCount} budget(s) have exceeded monthly thresholds` : "All budgets currently in healthy standing",
         ],
@@ -209,21 +337,24 @@ exports.generateAudit = async (req, res) => {
 
     const systemPrompt = `You are ExpenseMate AI Copilot, an elite personal financial strategist and advisor.
 You are evaluating a user's real-time financial portfolio.
+The user's active display currency is ${currencyConfig.name} (${currencyConfig.code}, symbol: ${currencyConfig.symbol}).
+All monetary numbers in the provided portfolio are ALREADY converted to ${currencyConfig.code}.
+Always write every monetary figure, target, and benchmark using ${currencyConfig.symbol} (${currencyConfig.code}) and NEVER default to USD or $ unless ${currencyConfig.code} is USD.
 Return ONLY a valid JSON object without markdown formatting, following this exact schema:
 {
   "healthScore": number (0-100 based on savings rate, budget discipline, net cash flow),
   "rating": "Excellent" | "Good" | "Fair" | "Needs Attention",
-  "summary": "2-sentence executive summary of their financial posture with exact numbers",
-  "strengths": ["point 1 with specifics", "point 2 with specifics", "point 3"],
-  "alerts": ["leak or risk 1", "leak or risk 2"],
-  "actionPlan": ["concrete step 1 with dollar targets", "concrete step 2", "concrete step 3"],
+  "summary": "2-sentence executive summary of their financial posture with exact numbers in ${currencyConfig.code} (${currencyConfig.symbol})",
+  "strengths": ["point 1 with specifics in ${currencyConfig.code}", "point 2 with specifics", "point 3"],
+  "alerts": ["leak or risk 1 in ${currencyConfig.code}", "leak or risk 2"],
+  "actionPlan": ["concrete step 1 with specific ${currencyConfig.symbol} (${currencyConfig.code}) targets", "concrete step 2", "concrete step 3"],
   "suggestedQuestions": ["tailored question 1", "tailored question 2", "tailored question 3"]
 }`;
 
-    const userPrompt = `Here is the user's current live financial portfolio in ExpenseMate:
-${JSON.stringify(financialContext, null, 2)}
+    const userPrompt = `Here is the user's current live financial portfolio in ExpenseMate (all monetary values are in ${currencyConfig.name} - ${currencyConfig.code} [${currencyConfig.symbol}]):
+${JSON.stringify(convertedContext, null, 2)}
 
-Provide an accurate, honest, motivating, and specific financial audit tailored strictly to these numbers.`;
+Provide an accurate, honest, motivating, and specific financial audit tailored strictly to these numbers in ${currencyConfig.code} (${currencyConfig.symbol}).`;
 
     const aiResponse = await callAIChat({
       apiKey,
@@ -248,6 +379,7 @@ Provide an accurate, honest, motivating, and specific financial audit tailored s
 
     return res.json({
       isLiveAI: true,
+      currency: currencyConfig,
       ...auditData,
       context: financialContext,
     });
@@ -263,7 +395,8 @@ Provide an accurate, honest, motivating, and specific financial audit tailored s
 exports.chatWithCopilot = async (req, res) => {
   try {
     const userId = req.user.id;
-    const { messages = [], userQuery } = req.body || {};
+    const { messages = [], userQuery, currency } = req.body || {};
+    const currencyConfig = resolveCurrencyConfig(currency);
     const safeMessages = Array.isArray(messages) ? messages : [];
     const safeQuery = typeof userQuery === "string" ? userQuery : "";
     const rawApiKey =
@@ -276,29 +409,37 @@ exports.chatWithCopilot = async (req, res) => {
     const apiKey = typeof rawApiKey === "string" ? rawApiKey.trim() : "";
 
     const financialContext = await getUserFinancialContext(userId);
+    const convertedContext = convertFinancialContext(financialContext, currencyConfig);
 
     if (!apiKey) {
       const lastMsg = safeMessages.length > 0 ? safeMessages[safeMessages.length - 1] : null;
       const query = safeQuery || (lastMsg && typeof lastMsg.content === "string" ? lastMsg.content : "");
+      const formattedBalance = formatCurrencyAmount(financialContext.overview.totalBalance, currencyConfig);
+      const formattedTopSpend = formatCurrencyAmount(financialContext.overview.topSpendingAmount, currencyConfig);
       return res.json({
         isLiveAI: false,
-        reply: `### 💡 AI Service Key Needed\n\nPlease configure your AI API key in the backend environment to activate live Copilot conversations.\n\n---\n\n### 📊 Quick Snapshot of Your Finances:\n- **Total Balance**: $${financialContext.overview.totalBalance.toLocaleString()}\n- **Monthly Savings Rate**: ${financialContext.overview.savingsRatePercent}%\n- **Top Expense Category**: **${financialContext.overview.topSpendingCategory}** ($${financialContext.overview.topSpendingAmount.toLocaleString()})\n- **Active Budgets**: ${financialContext.budgets.length} (${financialContext.budgets.filter((b) => b.isExceeded).length} exceeded)\n\n*Once configured, I will provide instant answers to: "${query || "optimizing your finances"}"!*`,
+        currency: currencyConfig,
+        reply: `### 💡 AI Service Key Needed\n\nPlease configure your AI API key in the backend environment to activate live Copilot conversations.\n\n---\n\n### 📊 Quick Snapshot of Your Finances (${currencyConfig.code}):\n- **Total Balance**: ${formattedBalance}\n- **Monthly Savings Rate**: ${financialContext.overview.savingsRatePercent}%\n- **Top Expense Category**: **${financialContext.overview.topSpendingCategory}** (${formattedTopSpend})\n- **Active Budgets**: ${financialContext.budgets.length} (${financialContext.budgets.filter((b) => b.isExceeded).length} exceeded)\n\n*Once configured, I will provide instant answers to: "${query || "optimizing your finances"}"!*`,
       });
     }
 
     const systemPrompt = `You are ExpenseMate AI Copilot — a world-class, sharp, friendly, and practical personal wealth and finance copilot.
-You have immediate access to the user's real financial records in ExpenseMate:
+You have immediate access to the user's real financial records in ExpenseMate.
 
-FINANCIAL CONTEXT:
-${JSON.stringify(financialContext, null, 2)}
+ACTIVE USER CURRENCY:
+${currencyConfig.name} (${currencyConfig.code}, symbol: ${currencyConfig.symbol})
+
+FINANCIAL CONTEXT (all monetary amounts are already converted to ${currencyConfig.code}):
+${JSON.stringify(convertedContext, null, 2)}
 
 GUIDELINES:
-1. Always base your advice on the user's real numbers (balance, category spending, active budgets, and savings goals).
-2. When answering, be clear, structured, and concise. Use markdown (bolding, bullet points, headers, small tables if useful).
-3. If they ask about saving money, pinpoint specific categories where they spend the most and calculate realistic target reductions.
-4. If they ask about budgets, assess their actual monthly limits and recent spending.
-5. If they ask general financial questions (e.g. 50/30/20 rule, emergency funds, debt vs investing), tailor the answer specifically to their current income and balance.
-6. Maintain an encouraging, financially savvy, proactive tone.`;
+1. Always base your advice on the user's real numbers (balance, category spending, active budgets, and savings goals) in ${currencyConfig.code}.
+2. Always display every monetary figure, target, budget, and example in ${currencyConfig.code} using ${currencyConfig.symbol} (NEVER default to USD or $ unless the active currency is USD, even if earlier messages in the conversation used a different currency).
+3. When answering, be clear, structured, and concise. Use markdown (bolding, bullet points, headers, small tables if useful).
+4. If they ask about saving money, pinpoint specific categories where they spend the most and calculate realistic target reductions in ${currencyConfig.code}.
+5. If they ask about budgets, assess their actual monthly limits and recent spending.
+6. If they ask general financial questions (e.g. 50/30/20 rule, emergency funds, debt vs investing), tailor the answer specifically to their current income and balance in ${currencyConfig.code}.
+7. Maintain an encouraging, financially savvy, proactive tone.`;
 
     const conversation = [{ role: "system", content: systemPrompt }];
 
@@ -331,6 +472,7 @@ GUIDELINES:
 
     return res.json({
       isLiveAI: true,
+      currency: currencyConfig,
       reply,
     });
   } catch (error) {

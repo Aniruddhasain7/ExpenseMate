@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef, useCallback } from "react";
 import DashboardLayout from "../../components/layouts/DashboardLayout";
 import { useUserAuth } from "../../hooks/useUserAuth";
 import axiosInstance from "../../utils/axiosInstance";
@@ -16,7 +16,6 @@ import {
   LuTriangleAlert,
   LuCircleCheck,
   LuTrash2,
-  LuDollarSign,
   LuArrowUpRight,
   LuLightbulb,
 } from "react-icons/lu";
@@ -158,7 +157,7 @@ const MarkdownMessage = ({ content }) => {
 
 const AICopilot = () => {
   useUserAuth();
-  const { formatAmount } = useCurrency();
+  const { currency, exchangeRate, formatAmount } = useCurrency();
 
   const [auditLoading, setAuditLoading] = useState(false);
   const [auditData, setAuditData] = useState(null);
@@ -179,6 +178,17 @@ const AICopilot = () => {
   const [isTyping, setIsTyping] = useState(false);
 
   const messagesEndRef = useRef(null);
+  const auditRequestIdRef = useRef(0);
+
+  const buildCurrencyPayload = useCallback(
+    () => ({
+      code: currency.code,
+      symbol: currency.symbol,
+      name: currency.name,
+      rate: exchangeRate,
+    }),
+    [currency.code, currency.symbol, currency.name, exchangeRate],
+  );
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: "auto" });
@@ -190,26 +200,36 @@ const AICopilot = () => {
     }
   }, [messages, isTyping]);
 
-  useEffect(() => {
-    fetchAudit();
-  }, []);
-
-  const fetchAudit = async () => {
-    setAuditLoading(true);
-    try {
-      const res = await axiosInstance.post(API_PATHS.COPILOT.AUDIT, {});
-      if (res.data) {
-        setAuditData(res.data);
+  const fetchAudit = useCallback(
+    async (currencyPayload) => {
+      const requestId = ++auditRequestIdRef.current;
+      setAuditLoading(true);
+      try {
+        const res = await axiosInstance.post(API_PATHS.COPILOT.AUDIT, {
+          currency: currencyPayload,
+        });
+        if (res.data && requestId === auditRequestIdRef.current) {
+          setAuditData(res.data);
+        }
+      } catch (err) {
+        if (requestId === auditRequestIdRef.current) {
+          console.error("Audit error:", err);
+          toast.error(
+            err.customMessage || err.response?.data?.message || "Failed to generate financial audit",
+          );
+        }
+      } finally {
+        if (requestId === auditRequestIdRef.current) {
+          setAuditLoading(false);
+        }
       }
-    } catch (err) {
-      console.error("Audit error:", err);
-      toast.error(
-        err.customMessage || err.response?.data?.message || "Failed to generate financial audit",
-      );
-    } finally {
-      setAuditLoading(false);
-    }
-  };
+    },
+    [],
+  );
+
+  useEffect(() => {
+    fetchAudit(buildCurrencyPayload());
+  }, [buildCurrencyPayload, fetchAudit]);
 
   const handleSendMessage = async (textToSend) => {
     const query = (textToSend || userQuery).trim();
@@ -237,6 +257,7 @@ const AICopilot = () => {
           content: m.content,
         })),
         userQuery: query,
+        currency: buildCurrencyPayload(),
       });
 
       const botMessage = {
@@ -351,7 +372,7 @@ const AICopilot = () => {
 
           <div className="flex items-center gap-2.5">
             <button
-              onClick={() => fetchAudit()}
+              onClick={() => fetchAudit(buildCurrencyPayload())}
               disabled={auditLoading}
               type="button"
               className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-semibold bg-green-500 hover:bg-green-600 text-white shadow-md shadow-green-500/20 cursor-pointer disabled:opacity-50"
@@ -428,8 +449,8 @@ const AICopilot = () => {
               <span className="text-xs font-semibold text-slate-500 dark:text-gray-400">
                 Net Cash Position
               </span>
-              <div className="w-8 h-8 rounded-lg bg-blue-500/10 text-blue-500 flex items-center justify-center text-sm">
-                <LuDollarSign />
+              <div className="w-8 h-8 rounded-lg bg-blue-500/10 text-blue-500 flex items-center justify-center text-sm font-bold">
+                {currency.symbol}
               </div>
             </div>
             <div className="mt-3">
@@ -475,7 +496,7 @@ const AICopilot = () => {
                 </h3>
               </div>
               <span className="text-[11px] text-slate-400 dark:text-gray-500">
-                Real-time Financial Assessment
+                Real-time Financial Assessment • {currency.flag} {currency.code}
               </span>
             </div>
 
