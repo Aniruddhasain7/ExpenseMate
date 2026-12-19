@@ -29,9 +29,14 @@ const computeNextDue = (date, frequency, anchorDay) => {
       d.setUTCFullYear(year, month, Math.min(targetDay, lastDay));
       break;
     }
-    case "yearly":
-      d.setUTCFullYear(d.getUTCFullYear() + 1);
+    case "yearly": {
+      const year = d.getUTCFullYear() + 1;
+      const month = d.getUTCMonth();
+      const targetDay = anchorDay || d.getUTCDate();
+      const lastDay = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+      d.setUTCFullYear(year, month, Math.min(targetDay, lastDay));
       break;
+    }
     default:
       d.setUTCMonth(d.getUTCMonth() + 1);
   }
@@ -114,6 +119,30 @@ exports.updateRecurring = async (req, res) => {
       }
     }
 
+    if (updates.title !== undefined) {
+      const cleanTitle = typeof updates.title === "string" ? updates.title.trim() : "";
+      if (!cleanTitle) {
+        return res.status(400).json({ message: "Title cannot be empty" });
+      }
+      updates.title = cleanTitle;
+    }
+
+    if (updates.category !== undefined) {
+      updates.category = typeof updates.category === "string" ? updates.category.trim() : "";
+    }
+
+    if (updates.source !== undefined) {
+      updates.source = typeof updates.source === "string" ? updates.source.trim() : "";
+    }
+
+    if (updates.type !== undefined && !VALID_TYPES.includes(updates.type)) {
+      return res.status(400).json({ message: "Invalid transaction type" });
+    }
+
+    if (updates.frequency !== undefined && !VALID_FREQUENCIES.includes(updates.frequency)) {
+      return res.status(400).json({ message: "Invalid frequency" });
+    }
+
     if (updates.amount !== undefined) {
       const parsedAmount = parsePositiveNumber(updates.amount);
       if (parsedAmount === null) {
@@ -183,6 +212,7 @@ const processUserRecurring = async (userId) => {
       iterations += 1;
       const nextDue = computeNextDue(currentDue, item.frequency, anchorDay);
 
+      const previousLastProcessed = item.lastProcessed;
       const claimed = await RecurringTransaction.findOneAndUpdate(
         { _id: item._id, isActive: true, nextDueDate: currentDue },
         { $set: { lastProcessed: currentDue, nextDueDate: nextDue } },
@@ -193,26 +223,37 @@ const processUserRecurring = async (userId) => {
         break;
       }
 
-      if (item.type === "expense") {
-        const entry = await Expense.create({
-          userId: item.userId,
-          icon: item.icon,
-          category: item.category || item.title,
-          amount: item.amount,
-          date: new Date(currentDue),
-        });
-        created.push({ type: "expense", entry });
-      } else {
-        const entry = await Income.create({
-          userId: item.userId,
-          icon: item.icon,
-          source: item.source || item.title,
-          amount: item.amount,
-          date: new Date(currentDue),
-        });
-        created.push({ type: "income", entry });
+      try {
+        if (item.type === "expense") {
+          const entry = await Expense.create({
+            userId: item.userId,
+            icon: item.icon,
+            category: item.category || item.title,
+            amount: item.amount,
+            date: new Date(currentDue),
+          });
+          created.push({ type: "expense", entry });
+        } else {
+          const entry = await Income.create({
+            userId: item.userId,
+            icon: item.icon,
+            source: item.source || item.title,
+            amount: item.amount,
+            date: new Date(currentDue),
+          });
+          created.push({ type: "income", entry });
+        }
+      } catch (err) {
+        await RecurringTransaction.updateOne(
+          { _id: item._id },
+          previousLastProcessed
+            ? { $set: { nextDueDate: currentDue, lastProcessed: previousLastProcessed } }
+            : { $set: { nextDueDate: currentDue }, $unset: { lastProcessed: "" } }
+        );
+        throw err;
       }
 
+      item.lastProcessed = currentDue;
       currentDue = nextDue;
     }
   }

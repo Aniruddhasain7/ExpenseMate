@@ -113,16 +113,19 @@ exports.depositToGoal = async (req, res) => {
   }
 
   try {
-    const goal = await Goal.findOne({ _id: id, userId });
+    const goal = await Goal.findOneAndUpdate(
+      { _id: id, userId },
+      { $inc: { currentAmount: parsedAmount } },
+      { new: true }
+    );
     if (!goal) {
       return res.status(404).json({ message: "Savings goal not found" });
     }
 
-    goal.currentAmount = (goal.currentAmount || 0) + parsedAmount;
-    if (goal.currentAmount >= goal.targetAmount) {
+    if (goal.currentAmount >= goal.targetAmount && !goal.isCompleted) {
       goal.isCompleted = true;
+      await Goal.updateOne({ _id: goal._id, userId }, { $set: { isCompleted: true } });
     }
-    await goal.save();
 
     res.status(200).json({ message: "Deposit added successfully", goal });
   } catch (error) {

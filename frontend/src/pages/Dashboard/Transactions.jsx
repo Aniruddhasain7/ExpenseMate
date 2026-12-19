@@ -137,8 +137,12 @@ const Transactions = ({ defaultTab = "all" }) => {
   };
 
   const handleReceiptData = (data) => {
+    const category =
+      data.category && data.category !== "Other"
+        ? data.category
+        : data.description || data.category || "";
     setPrefillData({
-      category: data.category || "",
+      category,
       amount: data.amount || "",
       date: data.date || "",
       icon: "",

@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import toast from "react-hot-toast";
 import { useCurrency } from "../../context/CurrencyContext";
 
 const QUICK_AMOUNTS = [500, 1000, 2000, 5000, 10000];
@@ -9,7 +10,10 @@ const DepositModal = ({ goal, onDeposit }) => {
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    if (!amount || Number(amount) <= 0) return;
+    if (!amount || Number(amount) <= 0) {
+      toast.error("Enter a valid deposit amount greater than 0.");
+      return;
+    }
     onDeposit(goal._id, toINR(Number(amount)));
   };
 

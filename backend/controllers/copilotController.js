@@ -114,10 +114,6 @@ const SUPPORTED_CURRENCIES = {
   JPY: { code: "JPY", symbol: "¥", name: "Japanese Yen", defaultRate: 1.78 },
 };
 
-/**
- * Resolves and sanitizes the requested currency configuration against defaults.
- * All persisted ledger amounts are stored in INR as the base currency.
- */
 function resolveCurrencyConfig(currencyInput) {
   const rawCode =
     typeof currencyInput === "string" ? currencyInput : currencyInput?.code;
@@ -377,10 +373,37 @@ Provide an accurate, honest, motivating, and specific financial audit tailored s
       }
     }
 
+    const parsedScore = Number(auditData?.healthScore);
+    const normalizedScore = Number.isFinite(parsedScore)
+      ? Math.max(0, Math.min(100, Math.round(parsedScore)))
+      : finalCalculatedScore;
+    const validRatings = ["Excellent", "Good", "Fair", "Needs Attention"];
+    const normalizedRating = validRatings.includes(auditData?.rating)
+      ? auditData.rating
+      : normalizedScore >= 80
+      ? "Excellent"
+      : normalizedScore >= 65
+      ? "Good"
+      : normalizedScore >= 45
+      ? "Fair"
+      : "Needs Attention";
+
     return res.json({
+      ...(auditData && typeof auditData === "object" ? auditData : {}),
+      healthScore: normalizedScore,
+      rating: normalizedRating,
+      summary:
+        typeof auditData?.summary === "string" && auditData.summary.trim()
+          ? auditData.summary
+          : `You are currently saving ${overview.savingsRatePercent}% of your income with a net balance of ${formattedBalance} (${currencyConfig.code}).`,
+      strengths: Array.isArray(auditData?.strengths) ? auditData.strengths : [],
+      alerts: Array.isArray(auditData?.alerts) ? auditData.alerts : [],
+      actionPlan: Array.isArray(auditData?.actionPlan) ? auditData.actionPlan : [],
+      suggestedQuestions: Array.isArray(auditData?.suggestedQuestions)
+        ? auditData.suggestedQuestions
+        : [],
       isLiveAI: true,
       currency: currencyConfig,
-      ...auditData,
       context: financialContext,
     });
   } catch (error) {

@@ -25,6 +25,23 @@ const parseNonNegativeNumber = (val) => {
 
 const parseValidDate = (val) => {
   if (!val) return null;
+  if (typeof val === "string") {
+    const isoDateMatch = val.trim().match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (isoDateMatch) {
+      const year = Number(isoDateMatch[1]);
+      const month = Number(isoDateMatch[2]);
+      const day = Number(isoDateMatch[3]);
+      const d = new Date(Date.UTC(year, month - 1, day));
+      if (
+        d.getUTCFullYear() !== year ||
+        d.getUTCMonth() !== month - 1 ||
+        d.getUTCDate() !== day
+      ) {
+        return null;
+      }
+      return d;
+    }
+  }
   const d = new Date(val);
   return Number.isNaN(d.getTime()) ? null : d;
 };

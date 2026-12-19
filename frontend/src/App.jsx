@@ -79,6 +79,7 @@ const AppContent = () => {
       <Route path="/goals" element={<Goals />} />
       <Route path="/copilot" element={<AICopilot />} />
       <Route path="/recurring" element={<Recurring />} />
+      <Route path="*" element={<Root />} />
     </Routes>
   );
 };

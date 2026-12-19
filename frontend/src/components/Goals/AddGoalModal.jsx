@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import toast from "react-hot-toast";
 import EmojiPickerPopup from "../EmojiPickerPopup";
 import { useCurrency } from "../../context/CurrencyContext";
 
@@ -29,7 +30,18 @@ const AddGoalModal = ({ onSave }) => {
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    if (!title.trim() || !targetAmount || Number(targetAmount) <= 0) return;
+    if (!title.trim()) {
+      toast.error("Goal title is required.");
+      return;
+    }
+    if (!targetAmount || Number(targetAmount) <= 0) {
+      toast.error("Enter a valid target amount greater than 0.");
+      return;
+    }
+    if (currentAmount !== "" && (Number.isNaN(Number(currentAmount)) || Number(currentAmount) < 0)) {
+      toast.error("Already saved amount cannot be negative.");
+      return;
+    }
     onSave({
       title: title.trim(),
       targetAmount: toINR(Number(targetAmount)),

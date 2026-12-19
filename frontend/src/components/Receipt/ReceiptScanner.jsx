@@ -12,11 +12,11 @@ const formatLocalDate = (d) => {
 
 const parseAmount = (text) => {
   const patterns = [
-    /(?:grand\s*total|net\s*total|total\s*amount|total|amount|sum)[:\s₹rsinr]*([\d,]*\d(?:\.\d{1,2})?)/i,
+    /(?:grand\s*total|net\s*total|total\s*amount|total|amount|sum)[:\s₹$€£.]*(?:rs\.?|inr|usd|eur|gbp|aed|cad|aud|jpy)?[\s:]*([\d,]*\d(?:\.\d{1,2})?)/i,
     /₹\s*([\d,]*\d(?:\.\d{1,2})?)/,
     /rs\.?\s*([\d,]*\d(?:\.\d{1,2})?)/i,
     /inr\s*([\d,]*\d(?:\.\d{1,2})?)/i,
-    /subtotal[:\s₹rsinr]*([\d,]*\d(?:\.\d{1,2})?)/i,
+    /subtotal[:\s₹$€£.]*(?:rs\.?|inr)?[\s:]*([\d,]*\d(?:\.\d{1,2})?)/i,
   ];
   for (const pattern of patterns) {
     const match = text.match(pattern);
@@ -55,7 +55,6 @@ const parseDate = (text) => {
     let year = Number(numericMatch[3]);
     if (year < 100) year += 2000;
 
-    // Treat first as day (DD/MM/YYYY) unless second > 12 (MM/DD/YYYY)
     const day = second > 12 && first <= 12 ? second : first;
     const month = second > 12 && first <= 12 ? first : second;
 
@@ -92,7 +91,7 @@ const guessCategory = (text) => {
 };
 
 const ReceiptScanner = ({ onDataExtracted }) => {
-  const { currency } = useCurrency();
+  const { currency, convertAmount } = useCurrency();
   const [preview, setPreview] = useState(null);
   const [scanning, setScanning] = useState(false);
   const [progress, setProgress] = useState(0);
@@ -136,8 +135,14 @@ const ReceiptScanner = ({ onDataExtracted }) => {
       if (currentScanId !== scanIdRef.current) return;
 
       const text = data.text || "";
+      const rawAmount = parseAmount(text);
+      const isInrReceipt = /₹|\brs\.?\b|\binr\b/i.test(text);
+      const displayAmount =
+        rawAmount !== null && isInrReceipt && currency.code !== "INR"
+          ? Math.round(convertAmount(rawAmount) * 100) / 100
+          : rawAmount;
       setExtracted({
-        amount: parseAmount(text),
+        amount: displayAmount,
         date: parseDate(text),
         category: guessCategory(text),
         description: text.split("\n")[0]?.trim().slice(0, 60) || "",
@@ -161,7 +166,7 @@ const ReceiptScanner = ({ onDataExtracted }) => {
         setProgress(100);
       }
     }
-  }, []);
+  }, [currency.code, convertAmount]);
 
   const handleFileChange = (e) => {
     const file = e.target.files?.[0];

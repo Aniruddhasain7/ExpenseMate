@@ -6,17 +6,22 @@ const generateToken=(id)=>{
 }
 exports.registerUser=async(req, res) => {
     const { fullName, email, password, profileImageUrl }=req.body || {};
-    if (!fullName || !email || !password) {
+    const cleanFullName = typeof fullName === "string" ? fullName.trim() : "";
+    const cleanEmail = typeof email === "string" ? email.trim().toLowerCase() : "";
+    if (!cleanFullName || !cleanEmail || !password) {
         return res.status(400).json({message:"All fields are required"});
     }
+    if (typeof password !== "string" || password.length < 6) {
+        return res.status(400).json({message:"Password must be at least 6 characters"});
+    }
     try {
-        const existingUser=await User.findOne({email});
+        const existingUser=await User.findOne({email: cleanEmail});
         if (existingUser) {
             return res.status(400).json({message:"Email already in use"})
         }
         const user =await User.create({
-            fullName,
-            email,
+            fullName: cleanFullName,
+            email: cleanEmail,
             password,
             profileImageUrl,
         })
@@ -41,11 +46,12 @@ exports.registerUser=async(req, res) => {
 
 exports.loginUser=async(req, res) => {
     const {email, password}=req.body || {};
-    if (!email || !password) {
+    const cleanEmail = typeof email === "string" ? email.trim().toLowerCase() : "";
+    if (!cleanEmail || !password) {
         return res.status(400).json({message: "All fields are required"});
     }
     try{
-        const user=await User.findOne({email});
+        const user=await User.findOne({email: cleanEmail});
         if (!user || !(await user.comparePassword(password))) {
             return res.status(400).json({message: "Invalid credentials"});
         }

@@ -6,6 +6,8 @@ const fs = require("fs");
 const app = express();
 const connectDB = require("./config/db");
 
+app.set("trust proxy", 1);
+
 [
   path.join(__dirname, "uploads"),
   path.join(__dirname, "uploads", "receipts"),
@@ -36,7 +38,6 @@ app.get("/", (req, res) => {
 });
 
 app.use(express.json());
-connectDB();
 
 app.use("/api/v1/auth", authRoutes);
 app.use("/api/v1/income", incomeRoutes);
@@ -69,4 +70,7 @@ app.use((err, req, res, next) => {
 });
 
 const PORT = process.env.PORT || 5000;
-app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
+
+connectDB().then(() => {
+  app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
+});

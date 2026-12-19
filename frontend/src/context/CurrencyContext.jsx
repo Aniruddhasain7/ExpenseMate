@@ -31,6 +31,7 @@ export const CurrencyProvider = ({ children }) => {
     const fetchRates = async () => {
       try {
         const res = await fetch("https://open.er-api.com/v6/latest/INR");
+        if (!res.ok) return;
         const data = await res.json();
         if (data && data.rates) {
           setRates(data.rates);

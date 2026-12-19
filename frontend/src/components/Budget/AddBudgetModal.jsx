@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import toast from "react-hot-toast";
 import EmojiPickerPopup from "../EmojiPickerPopup";
 import { useCurrency } from "../../context/CurrencyContext";
 
@@ -29,7 +30,14 @@ const AddBudgetModal = ({ onSave }) => {
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    if (!category.trim() || !monthlyLimit || Number(monthlyLimit) <= 0) return;
+    if (!category.trim()) {
+      toast.error("Category name is required.");
+      return;
+    }
+    if (!monthlyLimit || Number(monthlyLimit) <= 0) {
+      toast.error("Enter a valid monthly budget limit greater than 0.");
+      return;
+    }
     onSave({
       category: category.trim(),
       monthlyLimit: toINR(Number(monthlyLimit)),

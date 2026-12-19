@@ -16,8 +16,6 @@ export const useUserAuth = () => {
       return;
     }
 
-    if (user) return;
-
     let isMounted = true;
     const fetchUserInfo = async () => {
       try {
@@ -27,14 +25,16 @@ export const useUserAuth = () => {
         }
       } catch (error) {
         console.error("Failed to fetch user info:", error);
-        if (isMounted) {
+        if (isMounted && error.response?.status === 401) {
           clearUser();
           navigate("/login");
         }
       }
     };
 
-    fetchUserInfo();
+    if (!user) {
+      fetchUserInfo();
+    }
     return () => {
       isMounted = false;
     };
