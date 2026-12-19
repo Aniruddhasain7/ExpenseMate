@@ -31,79 +31,21 @@ Track income and expenses, establish category budgets, hit savings milestones, s
 
 ## 🌟 Overview
 
-**ExpenseMate** is a production-grade, full-stack personal finance and wealth management platform built on the modern MERN stack. Designed with precision typography, responsive AMOLED dark mode, and sleek micro-interactions, ExpenseMate empowers users with complete visibility and control over their finances:
-
-- **🤖 AI-Powered Copilot**: Real-time 0–100 Financial Health Score, automated deep audits, and personalized advisory powered by Groq LLMs.
-- **💳 Unified Transactions Hub**: Centralized management of income and expenses with multi-criteria search, tab filters, and instant Excel export.
-- **📈 Cash Flow Analytics & Insights**: Interactive dual-line cash flow visualizations, spending trends, and real-time smart financial insights.
-- **🎯 Budgets & Savings Goals**: Category-level spending limits with dynamic thresholds and milestone savings trackers.
-- **⚡ Automation & Convenience**: In-browser OCR receipt scanning via Tesseract.js, automated recurring transactions, and 8-currency multi-conversion.
+**ExpenseMate** is a full-stack personal finance and wealth management platform built on the MERN stack. Designed with a responsive interface and AMOLED dark mode, it brings day-to-day money tracking, long-term planning, and AI-assisted guidance together in one workspace — helping you stay on top of where your money goes without juggling spreadsheets.
 
 ---
 
 ## 🚀 Key Features
 
-### 🤖 1. AI Financial Copilot (Powered by Groq)
-
-- **Dynamic Health Score (0–100)**: Real-time algorithm assessing cash balance, savings rate, budget adherence, and goal completion.
-- **One-Click Financial Audit**: Delivers customized breakdowns of financial strengths, vulnerabilities, and high-impact action steps tailored to your actual numbers.
-- **Context-Aware Advisory Chat**: Ask complex financial questions (_"How can I cut expenses by 15%?"_, _"Can I afford a $600 vacation next month?"_) while the AI references your active ledger.
-- **Custom API Key Support**: Use the built-in system key or securely bring your own Groq API key directly in the UI.
-- **Rich Markdown Output**: Rendered tables, structured checklists, bullet points, and highlighted recommendation tags using `react-markdown` and `remark-gfm`.
-
-### 💳 2. Unified Transactions Hub & Excel Export
-
-- **All-in-One Ledger**: Unified management view for both Income and Expenses with intuitive tabs (**All**, **Income**, **Expense**).
-- **Fast Filter & Search**: Instant client-side search across transaction titles, sources, and categories with custom date-range filtering.
-- **One-Click Excel (.xlsx) Export**: Download comprehensive spreadsheet ledgers ready for tax preparation and offline accounting.
-- **Custom Categorization**: Tag entries with titles, custom amounts, dates, and expressive emoji icons via an integrated picker.
-
-### 📊 3. Interactive Cash Flow Analytics & Smart Insights
-
-- **Dual-Line Cash Flow Chart**: Visualizes monthly income vs. expense curves with custom gradients, tooltips, and net cash flow trends via Recharts.
-- **Smart Financial Insights**: Real-time analytical cards displaying burn rate, top expense categories, savings rate percentages, and net balance trajectory.
-- **Recent Transactions Pulse**: Quick-access stream of recent activities with instant category icons, amount indicators, and deletion controls.
-
-### 🎯 4. Category Budgeting & Overspending Alerts
-
-- Set monthly budget ceilings per spending category (Food & Dining, Rent, Utilities, Shopping, Entertainment, etc.).
-- Color-coded progress meters with automated threshold triggers: **Normal**, **Approaching Limit**, and **Over Budget**.
-- Real-time expense deduction calculated dynamically against the active calendar month.
-
-### 🏆 5. Savings Goals & Milestone Tracker
-
-- Set targeted savings milestones with custom target amounts and target dates.
-- Dedicated deposit modal with instant recalculation of total accumulated funds and remaining balances.
-- Visual milestone celebration badges and percentage progress meters upon 100% completion.
-
-### 💱 6. Multi-Currency Conversion Engine
-
-- Seamlessly switch between 8 global currencies at any moment:
-  - **INR (₹)**, **USD ($)**, **EUR (€)**, **GBP (£)**, **AED (د.إ)**, **CAD ($)**, **AUD ($)**, **JPY (¥)**
-- Real-time exchange rate normalization across all cards, charts, transaction items, and summary metrics.
-
-### 🔄 7. Recurring Transactions Automation
-
-- Automate repeating income streams and bills across flexible intervals:
-  - **Daily**, **Weekly**, **Monthly**, **Yearly**
-- Tracks execution history and automatically projects next scheduled payment dates.
-- One-click **"Process Due"** synchronization to convert due scheduled items into active ledger records.
-
-### 📷 8. Smart Receipt Scanner (OCR)
-
-- Upload receipt images (`.png`, `.jpg`, `.jpeg`) directly from your device.
-- In-browser OCR parsing with Tesseract.js automatically extracts total amount, transaction date, and predicted category into the expense entry modal.
-
-### 🌓 9. AMOLED Dark & Clean Light Modes
-
-- Pitch-black AMOLED dark mode optimized for OLED screens and late-night budgeting sessions.
-- Clean, high-contrast light theme with smooth transitions, persisted across sessions via `localStorage`.
-
-### 🔐 10. Security & Session Management
-
-- Secure stateless authentication using JSON Web Tokens (JWT) and salted bcrypt password hashing.
-- Route protection with centralized navigation handling and automated token expiry redirects.
-- Informative loading states and backend cold-start resiliency.
+- **🤖 AI Financial Copilot**: Powered by Groq LLMs to compute a real-time 0–100 Financial Health Score, run one-click audits, and answer context-aware questions with Markdown output and optional bring-your-own API key support.
+- **💳 Transactions Hub & Export**: Unified Income and Expense ledger with **All / Income / Expense** tabs, instant search, date-range filters, custom emoji categorization, and one-click `.xlsx` Excel export.
+- **📊 Cash Flow Analytics & Insights**: Interactive dual-line Recharts graph comparing monthly income vs. expenses, paired with insight cards for burn rate, top spending categories, and savings rate.
+- **🎯 Category Budgets & Alerts**: Monthly spending ceilings per category with color-coded progress meters (**Normal**, **Approaching Limit**, **Over Budget**) calculated against the active month.
+- **🏆 Savings Goals**: Track targeted milestones with custom amounts and due dates, a dedicated deposit modal, and live completion progress.
+- **🔄 Recurring Transactions**: Schedule **Daily**, **Weekly**, **Monthly**, or **Yearly** entries with next-date projections and one-click **"Process Due"** syncing into your ledger.
+- **📷 Receipt Scanner (OCR)**: Upload `.png`, `.jpg`, or `.jpeg` receipts and parse them in-browser via Tesseract.js to prefill amount, date, and category.
+- **💱 Multi-Currency & Themes**: Live conversion across 8 currencies (`INR`, `USD`, `EUR`, `GBP`, `AED`, `CAD`, `AUD`, `JPY`), plus AMOLED dark and clean light modes persisted in `localStorage`.
+- **🔐 Auth & Security**: Stateless JWT authentication with salted bcrypt password hashing, protected routes, and automated token expiry handling.
 
 ---
 
