@@ -34,9 +34,24 @@ async function getUserFinancialContext(userId) {
   });
 
   const now = new Date();
+  const currentMonth = `${now.getUTCFullYear()}-${String(now.getUTCMonth() + 1).padStart(2, "0")}`;
   const startOfMonth = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
 
-  const budgets = await Budget.find({ userId });
+  const allBudgets = await Budget.find({
+    userId,
+    month: { $in: ["all", currentMonth] },
+  }).sort({ createdAt: -1 });
+
+  const budgetByCategory = new Map();
+  for (const b of allBudgets) {
+    const key = (b.category || "").trim().toLowerCase();
+    const existing = budgetByCategory.get(key);
+    if (!existing || (existing.month === "all" && b.month === currentMonth)) {
+      budgetByCategory.set(key, b);
+    }
+  }
+  const budgets = Array.from(budgetByCategory.values());
+
   const monthlyExpenses = await Expense.find({
     userId,
     date: { $gte: startOfMonth },

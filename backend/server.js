@@ -25,14 +25,24 @@ const budgetRoutes = require("./routes/budgetRoutes");
 const goalRoutes = require("./routes/goalRoutes");
 const copilotRoutes = require("./routes/copilotRoutes");
 
-const allowedOrigin = process.env.CLIENT_URL
-  ? process.env.CLIENT_URL.replace(/\/+$/, "")
-  : "*";
+const allowedOrigins = process.env.CLIENT_URL
+  ? process.env.CLIENT_URL.split(",")
+      .map((origin) => origin.trim().replace(/\/+$/, ""))
+      .filter(Boolean)
+  : [];
 
 app.use(
   cors({
-    origin: allowedOrigin,
-    methods: ["GET", "POST", "PUT", "DELETE"],
+    origin: allowedOrigins.length === 0
+      ? "*"
+      : (origin, callback) => {
+          if (!origin || allowedOrigins.includes(origin.replace(/\/+$/, ""))) {
+            callback(null, true);
+          } else {
+            callback(new Error("Not allowed by CORS"));
+          }
+        },
+    methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
     allowedHeaders: ["Content-Type", "Authorization", "x-api-key", "x-groq-api-key"],
   }),
 );
@@ -67,7 +77,8 @@ app.use((err, req, res, next) => {
     return res.status(400).json({ message: err.message });
   }
   if (err) {
-    const status = err.statusCode || (err.message?.includes("allowed") ? 400 : 500);
+    const status =
+      err.statusCode || err.status || (err.message?.includes("allowed") ? 400 : 500);
     return res.status(status).json({ message: err.message || "Server Error" });
   }
   next();
@@ -76,5 +87,5 @@ app.use((err, req, res, next) => {
 const PORT = process.env.PORT || 5000;
 
 connectDB().then(() => {
-  app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
+  app.listen(PORT, "0.0.0.0", () => console.log(`Server running on port ${PORT}`));
 });

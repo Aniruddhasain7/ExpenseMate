@@ -75,9 +75,9 @@ const TransactionInfoCard = ({
               {type === "income" ? "+" : "-"} {formatAmount(amount)}
             </span>
             {type === "income" ? (
-              <LuTrendingUp size={13} className="hidden xs:inline shrink-0" />
+              <LuTrendingUp size={13} className="hidden sm:inline shrink-0" />
             ) : (
-              <LuTrendingDown size={13} className="hidden xs:inline shrink-0" />
+              <LuTrendingDown size={13} className="hidden sm:inline shrink-0" />
             )}
           </div>
         </div>
