@@ -1,4 +1,4 @@
-import React, { useContext, useState } from "react";
+import React, { useContext, useEffect, useRef, useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import AuthLayout from "../../components/layouts/AuthLayout";
 import { validateEmail } from "../../utils/helper";
@@ -24,6 +24,14 @@ const Login = () => {
 
   const { updateUser } = useContext(UserContext);
   const navigate = useNavigate();
+  const isMountedRef = useRef(true);
+
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
 
   const handleLogin = async (e) => {
     e.preventDefault();
@@ -40,27 +48,51 @@ const Login = () => {
     setError("");
     setLoading(true);
 
+    const maxRetries = 20;
+    const retryDelayMs = 2500;
+
     try {
-      const response = await axiosInstance.post(API_PATHS.AUTH.LOGIN, {
-        email: cleanEmail,
-        password,
-      });
-      const { token, user } = response.data;
-      if (token) {
-        localStorage.setItem("token", token);
-        updateUser(user);
-        navigate("/dashboard");
-      }
-    } catch (err) {
-      if (err.customMessage) {
-        setError(err.customMessage);
-      } else if (err.response?.data?.message) {
-        setError(err.response.data.message);
-      } else {
-        setError("Invalid credentials or server unavailable.");
+      for (let attempt = 0; attempt <= maxRetries; attempt++) {
+        if (!isMountedRef.current) return;
+
+        try {
+          const response = await axiosInstance.post(API_PATHS.AUTH.LOGIN, {
+            email: cleanEmail,
+            password,
+          });
+          const { token, user } = response.data;
+          if (token) {
+            localStorage.setItem("token", token);
+            updateUser(user);
+            navigate("/dashboard");
+          }
+          return;
+        } catch (err) {
+          if (!isMountedRef.current) return;
+
+          const status = err.response?.status;
+          const isServerWakingUp =
+            !err.response || status === 502 || status === 503 || status === 504;
+
+          if (isServerWakingUp && attempt < maxRetries) {
+            await new Promise((resolve) => setTimeout(resolve, retryDelayMs));
+            continue;
+          }
+
+          if (isServerWakingUp) {
+            setError("Unable to sign in right now. Please try again.");
+          } else if (err.response?.data?.message) {
+            setError(err.response.data.message);
+          } else {
+            setError("Invalid credentials or server unavailable.");
+          }
+          return;
+        }
       }
     } finally {
-      setLoading(false);
+      if (isMountedRef.current) {
+        setLoading(false);
+      }
     }
   };
 

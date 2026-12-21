@@ -22,6 +22,7 @@ import CurrencyProvider from "./context/CurrencyContext";
 import { Toaster } from "react-hot-toast";
 
 import { setNavigate } from "./utils/axiosInstance";
+import { BASE_URL } from "./utils/apiPaths";
 
 const ThemedToaster = () => {
   const { isDark } = useTheme();
@@ -64,6 +65,11 @@ const AppContent = () => {
   useEffect(() => {
     setNavigate(navigate);
   }, [navigate]);
+
+  useEffect(() => {
+    // Wake up Render backend in the background as soon as the app loads
+    fetch(`${BASE_URL}/`, { mode: "cors" }).catch(() => {});
+  }, []);
 
   return (
     <Routes>
