@@ -73,7 +73,7 @@ const DepositModal = ({ goal, onDeposit }) => {
       <div className="flex justify-end pt-2">
         <button
           type="submit"
-          className="add-btn add-btn-fill px-5 py-2.5 rounded-xl font-medium cursor-pointer"
+          className="w-full sm:w-auto justify-center add-btn add-btn-fill px-5 py-2.5 rounded-xl font-medium cursor-pointer"
         >
           Add to Savings
         </button>

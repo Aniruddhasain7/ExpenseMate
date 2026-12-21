@@ -8,8 +8,8 @@ import {
 
 const AuthLayout = ({ children }) => {
   return (
-    <div className="flex h-screen w-full bg-white dark:bg-[#000000] text-slate-900 dark:text-white transition-colors overflow-hidden">
-      <div className="w-full lg:w-[48%] xl:w-[45%] h-full flex flex-col justify-between px-6 sm:px-10 lg:px-12 xl:px-14 py-4 sm:py-6 overflow-y-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
+    <div className="flex min-h-dvh lg:h-screen w-full bg-white dark:bg-[#000000] text-slate-900 dark:text-white transition-colors lg:overflow-hidden">
+      <div className="w-full lg:w-[48%] xl:w-[45%] min-h-dvh lg:h-full flex flex-col justify-between px-5 sm:px-10 lg:px-12 xl:px-14 py-5 sm:py-6 overflow-y-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
         <div className="shrink-0">
           <div className="flex items-center gap-2.5">
             <img src="/logo.png" alt="ExpenseMate Logo" className="w-10 h-10 object-contain drop-shadow-sm" />

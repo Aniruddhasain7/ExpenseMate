@@ -2,6 +2,7 @@ import React, { useContext } from "react";
 import { UserContext } from "../../context/UserContext";
 import Navbar from "./Navbar";
 import SideMenu from "./SideMenu";
+import MobileBottomNav from "./MobileBottomNav";
 
 const DashboardLayout = ({ children, activeMenu }) => {
   const { user } = useContext(UserContext);
@@ -16,9 +17,11 @@ const DashboardLayout = ({ children, activeMenu }) => {
             <SideMenu activeMenu={activeMenu} />
           </div>
 
-          <main className="grow px-4 sm:px-6 lg:px-8 py-6 max-w-7xl mx-auto w-full overflow-x-hidden">
+          <main className="grow px-3.5 sm:px-6 lg:px-8 pt-4 sm:py-6 pb-24 lg:pb-6 max-w-7xl mx-auto w-full min-w-0 overflow-x-hidden">
             {children}
           </main>
+
+          <MobileBottomNav activeMenu={activeMenu} />
         </div>
       )}
     </div>

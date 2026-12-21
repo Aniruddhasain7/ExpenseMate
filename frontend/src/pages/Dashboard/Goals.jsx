@@ -113,7 +113,7 @@ const Goals = () => {
 
           <button
             onClick={() => setOpenAddModal(true)}
-            className="flex items-center gap-1.5 text-xs sm:text-sm px-4 py-2.5 rounded-xl bg-green-500 hover:bg-green-600 text-white font-medium transition-colors cursor-pointer shadow-sm self-start sm:self-auto"
+            className="w-full sm:w-auto flex items-center justify-center gap-1.5 text-xs sm:text-sm px-4 py-2.5 rounded-xl bg-green-500 hover:bg-green-600 text-white font-medium transition-colors cursor-pointer shadow-sm"
           >
             <LuPlus size={16} />
             Create Goal
@@ -165,13 +165,13 @@ const Goals = () => {
           </div>
         </div>
 
-        <div className="flex items-center gap-2 border-b border-slate-200/80 dark:border-[#222222] pb-3">
+        <div className="flex items-center gap-2 border-b border-slate-200/80 dark:border-[#222222] pb-3 overflow-x-auto no-scrollbar">
           {["all", "active", "completed"].map((tab) => (
             <button
               key={tab}
               type="button"
               onClick={() => setFilter(tab)}
-              className={`px-4 py-1.5 rounded-xl text-xs font-semibold capitalize transition-all cursor-pointer ${
+              className={`whitespace-nowrap shrink-0 px-4 py-1.5 rounded-xl text-xs font-semibold capitalize transition-all cursor-pointer ${
                 filter === tab
                   ? "bg-green-500 text-white shadow-sm"
                   : "bg-transparent text-slate-600 dark:text-gray-400 hover:text-slate-900 dark:hover:text-white"

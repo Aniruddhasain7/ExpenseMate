@@ -353,8 +353,8 @@ const AICopilot = () => {
 
   return (
     <DashboardLayout activeMenu="AI Copilot">
-      <div className="space-y-6 pb-12 max-w-7xl mx-auto">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 p-5 sm:p-6 rounded-2xl bg-white dark:bg-[#000000] border border-gray-200/70 dark:border-[#222222] shadow-xs">
+      <div className="space-y-4 sm:space-y-6 pb-4 sm:pb-12 max-w-7xl mx-auto">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 p-4 sm:p-6 rounded-2xl bg-white dark:bg-[#000000] border border-gray-200/70 dark:border-[#222222] shadow-xs">
           <div className="flex items-center gap-3.5">
             <div className="w-10 h-10 rounded-xl bg-green-50 dark:bg-[#0c1f13] text-green-600 dark:text-green-400 border border-green-200/60 dark:border-[#1b3d26] flex items-center justify-center text-xl shrink-0">
               <LuSparkles />
@@ -370,12 +370,12 @@ const AICopilot = () => {
             </div>
           </div>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2.5 w-full md:w-auto">
             <button
               onClick={() => fetchAudit(buildCurrencyPayload())}
               disabled={auditLoading}
               type="button"
-              className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-semibold bg-green-500 hover:bg-green-600 text-white shadow-md shadow-green-500/20 cursor-pointer disabled:opacity-50"
+              className="w-full md:w-auto flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-semibold bg-green-500 hover:bg-green-600 text-white shadow-md shadow-green-500/20 cursor-pointer disabled:opacity-50"
             >
               <LuRefreshCw className="text-xs" />
               <span>{auditLoading ? "Analyzing..." : "Refresh Audit"}</span>
@@ -383,8 +383,8 @@ const AICopilot = () => {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-4">
-          <div className="p-5 rounded-2xl bg-white dark:bg-[#0c0c0c] border border-gray-200/80 dark:border-[#222222] flex items-center gap-4 shadow-sm">
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
+          <div className="col-span-2 md:col-span-1 p-4 sm:p-5 rounded-2xl bg-white dark:bg-[#0c0c0c] border border-gray-200/80 dark:border-[#222222] flex items-center gap-4 shadow-sm">
             <div className="relative w-20 h-20 shrink-0 flex items-center justify-center">
               <svg className="w-20 h-20 -rotate-90" viewBox="0 0 36 36">
                 <path
@@ -563,7 +563,7 @@ const AICopilot = () => {
           </div>
         )}
 
-        <div className="rounded-2xl bg-white dark:bg-[#0c0c0c] border border-gray-200/80 dark:border-[#222222] shadow-sm flex flex-col h-162.5 overflow-hidden">
+        <div className="rounded-2xl bg-white dark:bg-[#0c0c0c] border border-gray-200/80 dark:border-[#222222] shadow-sm flex flex-col h-[70dvh] sm:h-[650px] min-h-[420px] overflow-hidden">
           <div className="flex items-center justify-between p-4 border-b border-gray-200/80 dark:border-[#222222] bg-slate-50/50 dark:bg-[#121212]/50 backdrop-blur-sm">
             <div className="flex items-center gap-3">
               <div className="relative">
@@ -593,25 +593,25 @@ const AICopilot = () => {
             </button>
           </div>
 
-          <div className="grow p-4 sm:p-5 overflow-y-auto space-y-4 custom-scrollbar">
+          <div className="grow p-3 sm:p-5 overflow-y-auto space-y-3.5 sm:space-y-4 custom-scrollbar">
             {messages.map((msg) => {
               const isUser = msg.role === "user";
               return (
                 <div
                   key={msg.id}
-                  className={`flex items-start gap-3 ${isUser ? "flex-row-reverse" : "flex-row"}`}
+                  className={`flex items-start gap-2 sm:gap-3 ${isUser ? "flex-row-reverse" : "flex-row"}`}
                 >
                   {!isUser && (
-                    <div className="w-8 h-8 rounded-lg bg-green-500/10 text-green-500 flex items-center justify-center shrink-0 text-sm mt-1">
+                    <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-green-500/10 text-green-500 flex items-center justify-center shrink-0 text-sm mt-1">
                       <LuSparkles />
                     </div>
                   )}
 
                   <div
-                    className={`rounded-2xl p-4 sm:p-5 shadow-sm ${
+                    className={`rounded-2xl p-3 sm:p-5 shadow-sm ${
                       isUser
                         ? "max-w-[85%] sm:max-w-[75%] bg-green-500 text-white rounded-tr-none ml-auto"
-                        : "max-w-[95%] sm:max-w-[88%] bg-slate-50 dark:bg-[#161616] border border-gray-200/70 dark:border-[#222222] text-slate-800 dark:text-gray-200 rounded-tl-none w-full"
+                        : "max-w-[92%] sm:max-w-[88%] bg-slate-50 dark:bg-[#161616] border border-gray-200/70 dark:border-[#222222] text-slate-800 dark:text-gray-200 rounded-tl-none w-full min-w-0"
                     }`}
                   >
                     <div>
@@ -658,11 +658,11 @@ const AICopilot = () => {
             <div ref={messagesEndRef} />
           </div>
 
-          <div className="px-4 py-2.5 bg-slate-50/70 dark:bg-[#121212]/70 border-t border-gray-200/70 dark:border-[#222222]">
-            <div className="flex flex-wrap items-center gap-2">
+          <div className="px-3 sm:px-4 py-2 sm:py-2.5 bg-slate-50/70 dark:bg-[#121212]/70 border-t border-gray-200/70 dark:border-[#222222]">
+            <div className="flex overflow-x-auto no-scrollbar sm:flex-wrap items-center gap-1.5 sm:gap-2 pb-0.5 sm:pb-0">
               <span className="text-[11px] font-semibold text-slate-400 dark:text-gray-500 flex items-center gap-1 shrink-0 mr-0.5">
                 <LuLightbulb className="text-amber-400" size={13} />{" "}
-                Suggestions:
+                <span className="hidden sm:inline">Suggestions:</span>
               </span>
               {QUICK_PROMPTS.map((prompt, i) => (
                 <button
@@ -670,7 +670,7 @@ const AICopilot = () => {
                   type="button"
                   onClick={() => handleSendMessage(prompt)}
                   disabled={isTyping}
-                  className="text-xs px-3 py-1.5 rounded-full bg-white dark:bg-[#1a1a1a] border border-gray-200/90 dark:border-[#2a2a2a] hover:border-green-500 hover:text-green-600 dark:hover:text-green-400 text-slate-700 dark:text-gray-300 transition-all cursor-pointer shadow-xs hover:shadow-sm disabled:opacity-50"
+                  className="text-xs px-3 py-1.5 rounded-full bg-white dark:bg-[#1a1a1a] border border-gray-200/90 dark:border-[#2a2a2a] hover:border-green-500 hover:text-green-600 dark:hover:text-green-400 text-slate-700 dark:text-gray-300 transition-all cursor-pointer shadow-xs hover:shadow-sm disabled:opacity-50 whitespace-nowrap shrink-0"
                 >
                   {prompt}
                 </button>
@@ -678,7 +678,7 @@ const AICopilot = () => {
             </div>
           </div>
 
-          <div className="p-3 sm:p-4 bg-white dark:bg-[#0c0c0c] border-t border-gray-200/80 dark:border-[#222222]">
+          <div className="p-2.5 sm:p-4 bg-white dark:bg-[#0c0c0c] border-t border-gray-200/80 dark:border-[#222222]">
             <form
               onSubmit={(e) => {
                 e.preventDefault();
@@ -690,14 +690,14 @@ const AICopilot = () => {
                 type="text"
                 value={userQuery}
                 onChange={(e) => setUserQuery(e.target.value)}
-                placeholder="Ask anything about your expenses, budgets, or money strategies ..."
+                placeholder="Ask your AI Copilot..."
                 disabled={isTyping}
-                className="grow px-4 py-3 rounded-xl bg-slate-50 dark:bg-[#141414] border border-gray-200 dark:border-[#262626] text-sm text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-green-500 transition-all shadow-inner"
+                className="grow min-w-0 px-3.5 sm:px-4 py-2.5 sm:py-3 rounded-xl bg-slate-50 dark:bg-[#141414] border border-gray-200 dark:border-[#262626] text-base sm:text-sm text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-green-500 transition-all shadow-inner"
               />
               <button
                 type="submit"
                 disabled={!userQuery.trim() || isTyping}
-                className="px-4 py-3 rounded-xl bg-green-500 hover:bg-green-600 text-white font-medium shadow-md shadow-green-500/20 transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center shrink-0"
+                className="px-3.5 sm:px-4 py-2.5 sm:py-3 rounded-xl bg-green-500 hover:bg-green-600 text-white font-medium shadow-md shadow-green-500/20 transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center shrink-0"
                 aria-label="Send message"
               >
                 <LuSend className="text-base" />

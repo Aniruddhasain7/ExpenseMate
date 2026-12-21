@@ -102,7 +102,7 @@ const GoalCard = ({ goal, onDeposit, onDelete }) => {
         </div>
       </div>
 
-      <div className="flex items-center justify-between pt-3 border-t border-slate-100 dark:border-[#1e1e1e] gap-2">
+      <div className="flex flex-wrap items-center justify-between pt-3 border-t border-slate-100 dark:border-[#1e1e1e] gap-2">
         <div className="text-[11px] text-slate-400 dark:text-gray-400 flex items-center gap-1.5 truncate">
           {deadline ? (
             <>

@@ -124,18 +124,18 @@ const Recurring = () => {
               Auto-add salary, rent, subscriptions &amp; EMI
             </p>
           </div>
-          <div className="flex gap-2.5">
+          <div className="grid grid-cols-2 sm:flex gap-2 sm:gap-2.5 w-full sm:w-auto">
             <button
               onClick={handleProcessDue}
               disabled={processing}
-              className="flex items-center gap-2 text-xs sm:text-sm px-3.5 py-2 rounded-xl border border-green-200 dark:border-green-800 bg-green-50 dark:bg-[#0c1f13] text-green-600 dark:text-green-400 hover:bg-green-100 dark:hover:bg-[#153320] transition-colors cursor-pointer disabled:opacity-50"
+              className="flex items-center justify-center gap-2 text-xs sm:text-sm px-3.5 py-2.5 sm:py-2 rounded-xl border border-green-200 dark:border-green-800 bg-green-50 dark:bg-[#0c1f13] text-green-600 dark:text-green-400 hover:bg-green-100 dark:hover:bg-[#153320] transition-colors cursor-pointer disabled:opacity-50 whitespace-nowrap"
             >
               <LuRefreshCw className={processing ? "animate-spin" : ""} size={15} />
               {processing ? "Processing…" : "Process Due"}
             </button>
             <button
               onClick={() => setOpenAdd(true)}
-              className="flex items-center gap-1.5 text-xs sm:text-sm px-4 py-2 rounded-xl bg-green-500 text-white hover:bg-green-600 transition-colors cursor-pointer shadow-sm"
+              className="flex items-center justify-center gap-1.5 text-xs sm:text-sm px-4 py-2.5 sm:py-2 rounded-xl bg-green-500 text-white hover:bg-green-600 transition-colors cursor-pointer shadow-sm whitespace-nowrap"
             >
               <LuPlus size={16} />
               Add New

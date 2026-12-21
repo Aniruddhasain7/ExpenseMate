@@ -22,12 +22,22 @@ const Navbar = ({ activeMenu }) => {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
+  useEffect(() => {
+    if (openSideMenu) {
+      const prevOverflow = document.body.style.overflow;
+      document.body.style.overflow = "hidden";
+      return () => {
+        document.body.style.overflow = prevOverflow;
+      };
+    }
+  }, [openSideMenu]);
+
   return (
     <>
-    <header className="flex items-center justify-between bg-white dark:bg-[#000000] border-b border-gray-200/70 dark:border-[#222222] py-3 px-5 sm:px-7 sticky top-0 z-30 transition-colors">
-      <div className="flex items-center gap-4">
+    <header className="flex items-center justify-between bg-white/95 dark:bg-[#000000]/95 backdrop-blur-md border-b border-gray-200/70 dark:border-[#222222] py-2.5 sm:py-3 px-3.5 sm:px-7 pt-[max(0.625rem,env(safe-area-inset-top))] sticky top-0 z-30 transition-colors">
+      <div className="flex items-center gap-2 sm:gap-4 min-w-0">
         <button
-          className="block lg:hidden text-slate-800 dark:text-slate-100 hover:text-green-500 transition-colors cursor-pointer p-1"
+          className="block lg:hidden text-slate-800 dark:text-slate-100 hover:text-green-500 transition-colors cursor-pointer p-1.5 -ml-1 rounded-lg active:bg-slate-100 dark:active:bg-[#1a1a1a]"
           onClick={() => {
             setOpenSideMenu(!openSideMenu);
           }}
@@ -40,24 +50,27 @@ const Navbar = ({ activeMenu }) => {
           )}
         </button>
 
-        <div className="flex items-center gap-2.5">
-          <img src="/logo.png" alt="ExpenseMate Logo" className="w-8 h-8 object-contain" />
-          <h2 className="text-lg font-semibold tracking-tight text-black dark:text-white">
+        <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
+          <img src="/logo.png" alt="ExpenseMate Logo" className="w-7 h-7 sm:w-8 sm:h-8 object-contain shrink-0" />
+          <h2 className="text-base sm:text-lg font-semibold tracking-tight text-black dark:text-white truncate">
             ExpenseMate
           </h2>
         </div>
       </div>
 
-      <div className="flex items-center gap-2.5">
+      <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
         <div className="relative" ref={currencyMenuRef}>
           <button
             type="button"
             onClick={() => setOpenCurrencyMenu((prev) => !prev)}
-            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-[#2a2a2a] bg-transparent dark:bg-[#141414] text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#202020] transition-colors cursor-pointer text-xs font-semibold"
+            className="flex items-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-[#2a2a2a] bg-transparent dark:bg-[#141414] text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#202020] transition-colors cursor-pointer text-xs font-semibold"
             title="Change Currency"
           >
             <span>{currency.flag}</span>
-            <span>{currency.code} ({currency.symbol})</span>
+            <span>
+              {currency.code}
+              <span className="hidden sm:inline"> ({currency.symbol})</span>
+            </span>
             <LuChevronDown size={13} className="text-slate-400" />
           </button>
 

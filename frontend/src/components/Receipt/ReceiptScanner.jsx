@@ -207,7 +207,7 @@ const ReceiptScanner = ({ onDataExtracted }) => {
           onDragOver={(e) => e.preventDefault()}
           onDrop={handleDrop}
           onClick={() => fileRef.current?.click()}
-          className="flex flex-col items-center justify-center gap-3 border-2 border-dashed border-green-300 dark:border-[#1b3d26] rounded-2xl p-8 bg-green-50/50 dark:bg-[#0c1f13]/20 cursor-pointer hover:bg-green-100/50 dark:hover:bg-[#0c1f13]/40 transition-colors"
+          className="flex flex-col items-center justify-center gap-3 border-2 border-dashed border-green-300 dark:border-[#1b3d26] rounded-2xl p-5 sm:p-8 bg-green-50/50 dark:bg-[#0c1f13]/20 cursor-pointer hover:bg-green-100/50 dark:hover:bg-[#0c1f13]/40 transition-colors"
         >
           <div className="w-14 h-14 rounded-2xl bg-green-100 dark:bg-[#0c1f13] flex items-center justify-center text-green-600 dark:text-green-400">
             <LuUpload className="text-2xl" />
@@ -328,18 +328,18 @@ const ReceiptScanner = ({ onDataExtracted }) => {
             </div>
           </div>
 
-          <div className="flex gap-3 justify-end pt-1">
+          <div className="grid grid-cols-2 sm:flex gap-2 sm:gap-3 justify-end pt-1">
             <button
               type="button"
               onClick={handleReset}
-              className="text-sm text-slate-600 dark:text-gray-400 hover:text-slate-800 dark:hover:text-white px-4 py-2 rounded-xl border border-slate-200 dark:border-[#282828] hover:bg-slate-50 dark:hover:bg-[#1c1c1c] cursor-pointer transition-colors"
+              className="text-xs sm:text-sm text-slate-600 dark:text-gray-400 hover:text-slate-800 dark:hover:text-white px-3.5 sm:px-4 py-2.5 sm:py-2 rounded-xl border border-slate-200 dark:border-[#282828] hover:bg-slate-50 dark:hover:bg-[#1c1c1c] cursor-pointer transition-colors"
             >
               Scan Another
             </button>
             <button
               type="button"
               onClick={handleUseData}
-              className="text-sm text-white bg-green-500 hover:bg-green-600 px-5 py-2 rounded-xl font-medium cursor-pointer transition-colors shadow-sm"
+              className="text-xs sm:text-sm text-white bg-green-500 hover:bg-green-600 px-4 sm:px-5 py-2.5 sm:py-2 rounded-xl font-medium cursor-pointer transition-colors shadow-sm"
             >
               Use This Data
             </button>

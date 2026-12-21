@@ -37,28 +37,28 @@ const CashFlowOverview = ({
           </p>
         </div>
 
-        <div className="flex items-center gap-2.5 shrink-0 self-start sm:self-auto">
+        <div className="grid grid-cols-2 sm:flex items-center gap-2 sm:gap-2.5 shrink-0 w-full sm:w-auto">
           <button
             type="button"
             onClick={onAddIncome}
-            className="flex items-center gap-1.5 text-xs font-semibold text-[#2563EB] bg-blue-50 dark:bg-[#0c192c] hover:bg-blue-100 dark:hover:bg-[#132540] border border-blue-200 dark:border-[#1e3a66] rounded-xl px-3.5 py-2 transition-colors cursor-pointer shadow-2xs"
+            className="flex items-center justify-center gap-1.5 text-xs font-semibold text-[#2563EB] bg-blue-50 dark:bg-[#0c192c] hover:bg-blue-100 dark:hover:bg-[#132540] border border-blue-200 dark:border-[#1e3a66] rounded-xl px-3 sm:px-3.5 py-2.5 sm:py-2 transition-colors cursor-pointer shadow-2xs"
           >
-            <LuPlus className="text-sm" />
-            Add Income
+            <LuPlus className="text-sm shrink-0" />
+            <span>Add Income</span>
           </button>
 
           <button
             type="button"
             onClick={onAddExpense}
-            className="flex items-center gap-1.5 text-xs font-semibold text-[#FA2C37] bg-red-50 dark:bg-[#250c0f] hover:bg-red-100 dark:hover:bg-[#381216] border border-red-200 dark:border-[#4d161b] rounded-xl px-3.5 py-2 transition-colors cursor-pointer shadow-2xs"
+            className="flex items-center justify-center gap-1.5 text-xs font-semibold text-[#FA2C37] bg-red-50 dark:bg-[#250c0f] hover:bg-red-100 dark:hover:bg-[#381216] border border-red-200 dark:border-[#4d161b] rounded-xl px-3 sm:px-3.5 py-2.5 sm:py-2 transition-colors cursor-pointer shadow-2xs"
           >
-            <LuPlus className="text-sm" />
-            Add Expense
+            <LuPlus className="text-sm shrink-0" />
+            <span>Add Expense</span>
           </button>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 my-4">
+      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-3 my-4">
         <div className="flex items-center justify-between p-3 rounded-xl bg-blue-50/50 dark:bg-[#0c192c] border border-blue-100 dark:border-[#162d52]">
           <div className="flex items-center gap-2.5">
             <div className="w-7 h-7 rounded-lg bg-[#2563EB] text-white flex items-center justify-center text-sm shrink-0">
@@ -91,7 +91,7 @@ const CashFlowOverview = ({
           </div>
         </div>
 
-        <div className="flex items-center justify-between p-3 rounded-xl bg-gray-50 dark:bg-[#141414] border border-gray-200/70 dark:border-[#262626]">
+        <div className="col-span-2 sm:col-span-1 flex items-center justify-between p-3 rounded-xl bg-gray-50 dark:bg-[#141414] border border-gray-200/70 dark:border-[#262626]">
           <div>
             <p className="text-[11px] font-medium text-slate-500 dark:text-gray-400">
               Net Balance

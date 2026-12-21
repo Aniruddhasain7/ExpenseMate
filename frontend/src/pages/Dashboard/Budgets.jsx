@@ -90,7 +90,7 @@ const Budgets = () => {
 
           <button
             onClick={() => setOpenAddModal(true)}
-            className="flex items-center gap-1.5 text-xs sm:text-sm px-4 py-2.5 rounded-xl bg-green-500 hover:bg-green-600 text-white font-medium transition-colors cursor-pointer shadow-sm self-start sm:self-auto"
+            className="w-full sm:w-auto flex items-center justify-center gap-1.5 text-xs sm:text-sm px-4 py-2.5 rounded-xl bg-green-500 hover:bg-green-600 text-white font-medium transition-colors cursor-pointer shadow-sm"
           >
             <LuPlus size={16} />
             Set New Budget

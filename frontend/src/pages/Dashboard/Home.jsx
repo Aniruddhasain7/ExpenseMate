@@ -149,15 +149,15 @@ const Home = () => {
 
   return (
     <DashboardLayout activeMenu="Dashboard">
-      <div className="my-2 sm:my-4 mx-auto space-y-6">
+      <div className="my-1 sm:my-4 mx-auto space-y-4 sm:space-y-6">
         
         {budgetSummary?.exceededCount > 0 && (
-          <div className="flex items-center justify-between p-4 bg-red-50 dark:bg-[#250c0f] border border-red-200 dark:border-[#42161b] rounded-2xl animate-in fade-in">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-red-100 dark:bg-[#381216] text-red-600 dark:text-red-400 flex items-center justify-center text-xl shrink-0">
-                <IoIosAlert size={24} />
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 sm:p-4 bg-red-50 dark:bg-[#250c0f] border border-red-200 dark:border-[#42161b] rounded-2xl animate-in fade-in">
+            <div className="flex items-start sm:items-center gap-3">
+              <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-red-100 dark:bg-[#381216] text-red-600 dark:text-red-400 flex items-center justify-center text-xl shrink-0">
+                <IoIosAlert size={22} />
               </div>
-              <div>
+              <div className="min-w-0">
                 <h5 className="text-sm font-bold text-red-700 dark:text-red-300">
                   Budget Overspending Alert!
                 </h5>
@@ -172,14 +172,14 @@ const Home = () => {
             </div>
             <Link
               to="/budgets"
-              className="px-3.5 py-1.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-semibold shrink-0 transition-colors shadow-xs"
+              className="w-full sm:w-auto text-center px-3.5 py-2 sm:py-1.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-semibold shrink-0 transition-colors shadow-xs"
             >
               Review Budgets
             </Link>
           </div>
         )}
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6">
           <InfoCard
             icon={<IoMdCard />}
             label="Total Balance"

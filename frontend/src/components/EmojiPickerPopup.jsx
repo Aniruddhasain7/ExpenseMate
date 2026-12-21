@@ -54,7 +54,7 @@ const EmojiPickerPopup = ({ icon, onSelect, type = "income" }) => {
       </div>
 
       {isOpen && (
-        <div className="relative mt-2 md:mt-0 z-30">
+        <div className="relative mt-2 md:mt-0 z-30 w-full max-w-[320px]">
           <button
             type="button"
             className="w-7 h-7 flex items-center justify-center bg-white dark:bg-[#181818] border border-slate-200 dark:border-[#282828] text-slate-600 dark:text-gray-300 rounded-full absolute -top-2 -right-2 z-40 shadow-md hover:text-rose-500 cursor-pointer"
@@ -66,6 +66,8 @@ const EmojiPickerPopup = ({ icon, onSelect, type = "income" }) => {
           <EmojiPicker
             theme={isDark ? EmojiTheme.DARK : EmojiTheme.LIGHT}
             open={isOpen}
+            width="100%"
+            height={320}
             onEmojiClick={(emoji) => {
               onSelect(emoji?.imageUrl || emoji?.emoji || "");
               setIsOpen(false);

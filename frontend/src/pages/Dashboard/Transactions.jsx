@@ -269,32 +269,32 @@ const Transactions = ({ defaultTab = "all" }) => {
               </p>
             </div>
 
-            <div className="flex items-center gap-2.5 shrink-0 self-start sm:self-auto">
+            <div className="grid grid-cols-2 sm:flex items-center gap-2 sm:gap-2.5 shrink-0 w-full sm:w-auto">
               <button
                 type="button"
                 onClick={() => setOpenReceiptModal(true)}
-                className="flex items-center gap-1.5 text-xs font-semibold text-green-600 dark:text-green-400 bg-green-50 dark:bg-[#0c1f13] hover:bg-green-100 dark:hover:bg-[#132c1c] border border-green-200 dark:border-[#1b3d26] px-3.5 py-2 rounded-xl transition-colors cursor-pointer shadow-2xs"
+                className="flex items-center justify-center gap-1.5 text-xs font-semibold text-green-600 dark:text-green-400 bg-green-50 dark:bg-[#0c1f13] hover:bg-green-100 dark:hover:bg-[#132c1c] border border-green-200 dark:border-[#1b3d26] px-3 sm:px-3.5 py-2.5 sm:py-2 rounded-xl transition-colors cursor-pointer shadow-2xs whitespace-nowrap"
               >
-                <LuScanLine size={14} /> Scan Receipt
+                <LuScanLine size={14} className="shrink-0" /> Scan Receipt
               </button>
 
               <button
                 type="button"
                 onClick={() => handleDownloadExcel(activeTab)}
-                className="flex items-center gap-1.5 text-xs font-medium text-slate-700 dark:text-gray-200 bg-gray-50 dark:bg-[#151515] hover:bg-gray-100 dark:hover:bg-[#222222] border border-gray-200/70 dark:border-[#262626] px-3 py-2 rounded-xl transition-colors cursor-pointer shadow-2xs"
+                className="flex items-center justify-center gap-1.5 text-xs font-medium text-slate-700 dark:text-gray-200 bg-gray-50 dark:bg-[#151515] hover:bg-gray-100 dark:hover:bg-[#222222] border border-gray-200/70 dark:border-[#262626] px-3 py-2.5 sm:py-2 rounded-xl transition-colors cursor-pointer shadow-2xs whitespace-nowrap"
                 title={`Download ${activeTab === "all" ? "Complete Financial Statement" : activeTab === "income" ? "Income Report" : "Expense Report"}`}
               >
-                <LuDownload size={14} /> Export Excel
+                <LuDownload size={14} className="shrink-0" /> Export Excel
               </button>
             </div>
           </div>
 
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 my-4">
-            <div className="flex items-center bg-gray-100 dark:bg-[#151515] p-1 rounded-xl w-fit">
+            <div className="flex items-center bg-gray-100 dark:bg-[#151515] p-1 rounded-xl w-full sm:w-fit overflow-x-auto no-scrollbar">
               <button
                 type="button"
                 onClick={() => setActiveTab("all")}
-                className={`px-3.5 py-1.5 text-xs font-semibold rounded-lg transition-all cursor-pointer ${
+                className={`flex-1 sm:flex-none whitespace-nowrap px-3 sm:px-3.5 py-1.5 text-xs font-semibold rounded-lg transition-all cursor-pointer ${
                   activeTab === "all"
                     ? "bg-white dark:bg-[#252525] text-slate-900 dark:text-white shadow-xs"
                     : "text-slate-500 dark:text-gray-400 hover:text-slate-900 dark:hover:text-white"
@@ -305,7 +305,7 @@ const Transactions = ({ defaultTab = "all" }) => {
               <button
                 type="button"
                 onClick={() => setActiveTab("income")}
-                className={`px-3.5 py-1.5 text-xs font-semibold rounded-lg transition-all cursor-pointer ${
+                className={`flex-1 sm:flex-none whitespace-nowrap px-3 sm:px-3.5 py-1.5 text-xs font-semibold rounded-lg transition-all cursor-pointer ${
                   activeTab === "income"
                     ? "bg-[#2563EB] text-white shadow-xs"
                     : "text-slate-500 dark:text-gray-400 hover:text-[#2563EB]"
@@ -316,7 +316,7 @@ const Transactions = ({ defaultTab = "all" }) => {
               <button
                 type="button"
                 onClick={() => setActiveTab("expense")}
-                className={`px-3.5 py-1.5 text-xs font-semibold rounded-lg transition-all cursor-pointer ${
+                className={`flex-1 sm:flex-none whitespace-nowrap px-3 sm:px-3.5 py-1.5 text-xs font-semibold rounded-lg transition-all cursor-pointer ${
                   activeTab === "expense"
                     ? "bg-[#FA2C37] text-white shadow-xs"
                     : "text-slate-500 dark:text-gray-400 hover:text-[#FA2C37]"
@@ -349,10 +349,10 @@ const Transactions = ({ defaultTab = "all" }) => {
               combinedTransactions.map((item) => (
                 <div
                   key={`${item.type}-${item._id}`}
-                  className="flex items-center justify-between p-3.5 rounded-xl bg-gray-50/60 dark:bg-[#121212] hover:bg-gray-100/70 dark:hover:bg-[#181818] border border-gray-200/50 dark:border-[#202020] transition-colors group"
+                  className="flex items-center justify-between gap-2 p-2.5 sm:p-3.5 rounded-xl bg-gray-50/60 dark:bg-[#121212] hover:bg-gray-100/70 dark:hover:bg-[#181818] border border-gray-200/50 dark:border-[#202020] transition-colors group"
                 >
-                  <div className="flex items-center gap-3 min-w-0">
-                    <div className="w-10 h-10 rounded-xl bg-white dark:bg-[#1c1c1c] border border-gray-200/70 dark:border-[#282828] flex items-center justify-center text-lg shrink-0 shadow-2xs overflow-hidden">
+                  <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+                    <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-white dark:bg-[#1c1c1c] border border-gray-200/70 dark:border-[#282828] flex items-center justify-center text-base sm:text-lg shrink-0 shadow-2xs overflow-hidden">
                       {(() => {
                         const itemTitle = item.type === "expense" ? item.category : item.source;
                         const displayIcon = item.icon || getDefaultCategoryIcon(itemTitle, item.type);
@@ -384,7 +384,7 @@ const Transactions = ({ defaultTab = "all" }) => {
                           {item.type === "expense" ? item.category : item.source}
                         </h6>
                         <span
-                          className={`text-[10px] font-bold px-1.5 py-0.5 rounded-md ${
+                          className={`hidden sm:inline-block text-[10px] font-bold px-1.5 py-0.5 rounded-md shrink-0 ${
                             item.type === "income"
                               ? "bg-blue-50 dark:bg-[#0c192c] text-[#2563EB] border border-blue-200/60 dark:border-blue-900/40"
                               : "bg-red-50 dark:bg-[#280c10] text-[#FA2C37] border border-red-200/60 dark:border-red-800/40"
@@ -399,9 +399,9 @@ const Transactions = ({ defaultTab = "all" }) => {
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-4 shrink-0">
+                  <div className="flex items-center gap-1.5 sm:gap-4 shrink-0">
                     <span
-                      className={`text-xs sm:text-sm font-bold ${
+                      className={`text-xs sm:text-sm font-bold whitespace-nowrap ${
                         item.type === "income"
                           ? "text-[#2563EB]"
                           : "text-[#FA2C37]"

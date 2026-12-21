@@ -89,7 +89,7 @@ const BudgetCard = ({ budget, onDelete }) => {
         </div>
       </div>
 
-      <div className="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-[#1e1e1e] text-xs">
+      <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-[#1e1e1e] text-xs">
         <div>
           {remaining >= 0 ? (
             <span className="text-slate-500 dark:text-gray-400">
