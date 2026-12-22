@@ -54,7 +54,7 @@ const SignUp = () => {
     setError("");
     setLoading(true);
 
-    const maxRetries = 20;
+    const maxRetries = 6;
     const retryDelayMs = 2500;
 
     try {
@@ -62,11 +62,15 @@ const SignUp = () => {
         if (!isMountedRef.current) return;
 
         try {
-          const response = await axiosInstance.post(API_PATHS.AUTH.REGISTER, {
-            fullName: fullName.trim(),
-            email: cleanEmail,
-            password,
-          });
+          const response = await axiosInstance.post(
+            API_PATHS.AUTH.REGISTER,
+            {
+              fullName: fullName.trim(),
+              email: cleanEmail,
+              password,
+            },
+            { timeout: 15000 }
+          );
 
           const { token, user } = response.data;
           if (token) {
@@ -87,12 +91,10 @@ const SignUp = () => {
             continue;
           }
 
-          if (isServerWakingUp) {
-            setError("Unable to create account right now. Please try again.");
-          } else if (err.response?.data?.message) {
+          if (err.response?.data?.message) {
             setError(err.response.data.message);
           } else {
-            setError("Registration failed. Please check your connection.");
+            setError("Unable to create account. Please try again.");
           }
           return;
         }

@@ -48,7 +48,7 @@ const Login = () => {
     setError("");
     setLoading(true);
 
-    const maxRetries = 20;
+    const maxRetries = 6;
     const retryDelayMs = 2500;
 
     try {
@@ -56,10 +56,14 @@ const Login = () => {
         if (!isMountedRef.current) return;
 
         try {
-          const response = await axiosInstance.post(API_PATHS.AUTH.LOGIN, {
-            email: cleanEmail,
-            password,
-          });
+          const response = await axiosInstance.post(
+            API_PATHS.AUTH.LOGIN,
+            {
+              email: cleanEmail,
+              password,
+            },
+            { timeout: 15000 }
+          );
           const { token, user } = response.data;
           if (token) {
             localStorage.setItem("token", token);
@@ -79,12 +83,10 @@ const Login = () => {
             continue;
           }
 
-          if (isServerWakingUp) {
-            setError("Unable to sign in right now. Please try again.");
-          } else if (err.response?.data?.message) {
+          if (err.response?.data?.message) {
             setError(err.response.data.message);
           } else {
-            setError("Invalid credentials or server unavailable.");
+            setError("Unable to sign in. Please try again.");
           }
           return;
         }
