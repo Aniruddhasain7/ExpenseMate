@@ -25,10 +25,6 @@ export const useUserAuth = () => {
         }
       } catch (error) {
         console.error("Failed to fetch user info:", error);
-        if (isMounted && error.response?.status === 401) {
-          clearUser();
-          navigate("/login");
-        }
       }
     };
 

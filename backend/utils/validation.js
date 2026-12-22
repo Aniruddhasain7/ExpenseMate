@@ -1,7 +1,5 @@
-const { isValidObjectId } = require("mongoose");
-
 const isValidObjectIdHex = (id) =>
-  typeof id === "string" && /^[a-fA-F0-9]{24}$/.test(id) && isValidObjectId(id);
+  typeof id === "string" && /^[a-fA-F0-9]{24}$/.test(id);
 
 const escapeRegex = (str) =>
   String(str).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");

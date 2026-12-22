@@ -290,7 +290,6 @@ const Home = () => {
             onAddIncome={() => setOpenAddIncomeModal(true)}
             onAddExpense={() => setOpenAddExpenseModal(true)}
             chartType="line"
-            showToggle={false}
           />
         </div>
 

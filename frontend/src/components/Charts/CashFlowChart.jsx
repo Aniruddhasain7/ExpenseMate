@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React from "react";
 import {
   BarChart,
   Bar,
@@ -13,7 +13,6 @@ import {
 } from "recharts";
 import { useCurrency } from "../../context/CurrencyContext";
 import { useTheme } from "../../context/ThemeContext";
-import { LuChartColumn, LuChartArea } from "react-icons/lu";
 
 const INCOME_COLOR = "#2563EB";
 const EXPENSE_COLOR = "#FA2C37";
@@ -66,18 +65,7 @@ const CustomTooltip = ({ active, payload, label, formatAmount }) => {
   return null;
 };
 
-const CashFlowChart = ({
-  data = [],
-  chartType: controlledChartType,
-  defaultType = "bar",
-  showToggle = false,
-}) => {
-  const [internalChartType, setInternalChartType] = useState(
-    controlledChartType || defaultType
-  );
-  const chartType = showToggle
-    ? internalChartType
-    : controlledChartType || internalChartType;
+const CashFlowChart = ({ data = [], chartType = "bar" }) => {
   const { currency, convertAmount, formatAmount } = useCurrency();
   const { isDark } = useTheme();
 
@@ -92,42 +80,11 @@ const CashFlowChart = ({
   const renderLegend = () => {
     return (
       <div className="flex flex-wrap items-center justify-between gap-4 text-xs font-medium mt-3 pt-2 border-t border-gray-100 dark:border-[#222222]">
-        {showToggle ? (
-          <div className="flex items-center gap-1 bg-slate-100 dark:bg-[#181818] p-1 rounded-lg border border-slate-200/60 dark:border-[#262626]">
-            <button
-              type="button"
-              onClick={() => setInternalChartType("bar")}
-              className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold transition-all cursor-pointer ${
-                chartType === "bar"
-                  ? "bg-white dark:bg-[#252525] text-slate-900 dark:text-white shadow-xs"
-                  : "text-slate-500 hover:text-slate-900 dark:text-zinc-400 dark:hover:text-white"
-              }`}
-              title="Switch to Bar Chart"
-            >
-              <LuChartColumn size={13} />
-              <span>Bar Chart</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setInternalChartType("line")}
-              className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold transition-all cursor-pointer ${
-                chartType === "line"
-                  ? "bg-white dark:bg-[#252525] text-slate-900 dark:text-white shadow-xs"
-                  : "text-slate-500 hover:text-slate-900 dark:text-zinc-400 dark:hover:text-white"
-              }`}
-              title="Switch to Line Chart"
-            >
-              <LuChartArea size={13} />
-              <span>Line Chart</span>
-            </button>
-          </div>
-        ) : (
-          <div className="flex items-center gap-2 text-xs">
-            <span className="font-semibold text-slate-600 dark:text-zinc-400">
-              {chartType === "line" ? "Cash Flow Trend" : "Cash Flow Volume"}
-            </span>
-          </div>
-        )}
+        <div className="flex items-center gap-2 text-xs">
+          <span className="font-semibold text-slate-600 dark:text-zinc-400">
+            {chartType === "line" ? "Cash Flow Trend" : "Cash Flow Volume"}
+          </span>
+        </div>
 
         <div className="flex items-center gap-4 sm:gap-6">
           <div className="flex items-center gap-1.5 sm:gap-2">

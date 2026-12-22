@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import toast from "react-hot-toast";
 import { useCurrency } from "../../context/CurrencyContext";
+import { normalizeIconUrl } from "../../utils/helper";
 
 const QUICK_AMOUNTS = [500, 1000, 2000, 5000, 10000];
 
@@ -21,11 +22,13 @@ const DepositModal = ({ goal, onDeposit }) => {
     <form onSubmit={handleSubmit} className="space-y-4">
       <div className="p-4 rounded-xl bg-green-50/60 dark:bg-[#0c1f13]/40 border border-green-200/80 dark:border-[#1b3d26]">
         <div className="flex items-center gap-3">
-          {goal?.icon && typeof goal.icon === "string" && (goal.icon.startsWith("http") || goal.icon.includes("://")) ? (
-            <img src={goal.icon} alt="" className="w-8 h-8 object-contain shrink-0" />
-          ) : (
-            <span className="text-2xl">{goal?.icon || "🎯"}</span>
-          )}
+          {(() => {
+            const iconUrl = normalizeIconUrl(goal?.icon);
+            if (iconUrl) {
+              return <img src={iconUrl} alt="" className="w-8 h-8 object-contain shrink-0" />;
+            }
+            return <span className="text-2xl">{goal?.icon || "🎯"}</span>;
+          })()}
           <div>
             <h4 className="text-sm font-bold text-slate-900 dark:text-white">
               {goal?.title}

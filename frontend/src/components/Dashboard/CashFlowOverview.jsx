@@ -12,7 +12,6 @@ const CashFlowOverview = ({
   onAddIncome,
   onAddExpense,
   chartType = "bar",
-  showToggle = false,
 }) => {
   const { formatAmount } = useCurrency();
 
@@ -124,7 +123,6 @@ const CashFlowOverview = ({
         <CashFlowChart
           data={chartData}
           chartType={chartType}
-          showToggle={showToggle}
         />
       </div>
     </div>

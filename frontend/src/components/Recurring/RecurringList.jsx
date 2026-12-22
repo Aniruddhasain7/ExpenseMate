@@ -2,6 +2,7 @@ import React from "react";
 import moment from "moment";
 import { LuTrash2, LuPause, LuPlay, LuRepeat } from "react-icons/lu";
 import { useCurrency } from "../../context/CurrencyContext";
+import { normalizeIconUrl } from "../../utils/helper";
 
 const FREQ_COLORS = {
   daily: "bg-orange-50 text-orange-600 border-orange-200 dark:bg-[#261608] dark:text-orange-400 dark:border-[#40240d]",
@@ -38,19 +39,23 @@ const RecurringList = ({ items, onDelete, onToggle }) => {
           }`}
         >
           <div className="w-12 h-12 flex items-center justify-center text-xl bg-slate-100 dark:bg-[#181818] rounded-xl shrink-0 overflow-hidden border border-slate-200/50 dark:border-[#282828]">
-            {item.icon ? (
-              (typeof item.icon === "string" && (item.icon.startsWith("http") || item.icon.includes("cdn.jsdelivr.net") || item.icon.includes("://"))) ? (
-                <img
-                  src={item.icon}
-                  alt=""
-                  className="w-full h-full object-cover"
-                />
-              ) : (
-                <span className="truncate max-w-full px-1">{item.icon}</span>
-              )
-            ) : (
-              <span>{item.type === "income" ? "💰" : "💳"}</span>
-            )}
+            {(() => {
+              const iconUrl = normalizeIconUrl(item.icon);
+              if (iconUrl) {
+                return (
+                  <img
+                    src={iconUrl}
+                    alt=""
+                    className="w-full h-full object-cover"
+                  />
+                );
+              }
+              return (
+                <span className="truncate max-w-full px-1">
+                  {item.icon || (item.type === "income" ? "💰" : "💳")}
+                </span>
+              );
+            })()}
           </div>
 
           <div className="flex-1 min-w-0">

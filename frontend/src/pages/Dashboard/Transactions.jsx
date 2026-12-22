@@ -19,7 +19,7 @@ import AddExpenseForm from "../../components/Transactions/AddExpenseForm";
 import ReceiptScanner from "../../components/Receipt/ReceiptScanner";
 import DeleteAlert from "../../components/DeleteAlert";
 import { useCurrency } from "../../context/CurrencyContext";
-import { getDefaultCategoryIcon } from "../../utils/helper";
+import { getDefaultCategoryIcon, normalizeIconUrl } from "../../utils/helper";
 
 const Transactions = ({ defaultTab = "all" }) => {
   useUserAuth();
@@ -254,7 +254,6 @@ const Transactions = ({ defaultTab = "all" }) => {
             onAddIncome={() => setOpenAddIncomeModal(true)}
             onAddExpense={() => setOpenAddExpenseModal(true)}
             chartType="bar"
-            showToggle={false}
           />
         </div>
 
@@ -356,20 +355,12 @@ const Transactions = ({ defaultTab = "all" }) => {
                       {(() => {
                         const itemTitle = item.type === "expense" ? item.category : item.source;
                         const displayIcon = item.icon || getDefaultCategoryIcon(itemTitle, item.type);
-                        
-                        if (
-                          typeof displayIcon === "string" &&
-                          (displayIcon.startsWith("http") ||
-                            displayIcon.includes("cdn.jsdelivr.net") ||
-                            displayIcon.endsWith(".png"))
-                        ) {
+                        const iconUrl = normalizeIconUrl(displayIcon);
+
+                        if (iconUrl) {
                           return (
                             <img
-                              src={
-                                displayIcon.startsWith("http")
-                                  ? displayIcon
-                                  : `https://${displayIcon.replace(/^\/\//, "")}`
-                              }
+                              src={iconUrl}
                               alt="icon"
                               className="w-6 h-6 object-contain"
                             />

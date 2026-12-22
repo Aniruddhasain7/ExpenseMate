@@ -48,26 +48,32 @@ exports.setBudget = async (req, res) => {
   }
 };
 
+const getActiveMonthBudgets = async (userId, now = new Date()) => {
+  const currentMonth = `${now.getUTCFullYear()}-${String(now.getUTCMonth() + 1).padStart(2, "0")}`;
+  const allBudgets = await Budget.find({
+    userId,
+    month: { $in: ["all", currentMonth] },
+  }).sort({ createdAt: -1 });
+
+  const budgetByCategory = new Map();
+  for (const b of allBudgets) {
+    const key = (b.category || "").trim().toLowerCase();
+    const existing = budgetByCategory.get(key);
+    if (!existing || (existing.month === "all" && b.month === currentMonth)) {
+      budgetByCategory.set(key, b);
+    }
+  }
+  return Array.from(budgetByCategory.values());
+};
+
+exports.getActiveMonthBudgets = getActiveMonthBudgets;
+
 exports.getBudgets = async (req, res) => {
   const userId = req.user.id;
 
   try {
     const now = new Date();
-    const currentMonth = `${now.getUTCFullYear()}-${String(now.getUTCMonth() + 1).padStart(2, "0")}`;
-    const allBudgets = await Budget.find({
-      userId,
-      month: { $in: ["all", currentMonth] },
-    }).sort({ createdAt: -1 });
-
-    const budgetByCategory = new Map();
-    for (const b of allBudgets) {
-      const key = (b.category || "").trim().toLowerCase();
-      const existing = budgetByCategory.get(key);
-      if (!existing || (existing.month === "all" && b.month === currentMonth)) {
-        budgetByCategory.set(key, b);
-      }
-    }
-    const budgets = Array.from(budgetByCategory.values());
+    const budgets = await getActiveMonthBudgets(userId, now);
 
     const startOfMonth = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
     const endOfMonth = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 0, 23, 59, 59, 999));

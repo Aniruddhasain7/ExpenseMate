@@ -42,17 +42,14 @@ exports.getAllExpense = async (req, res) => {
     const { search, category, startDate, endDate, minAmount, maxAmount } = req.query;
     const filter = { userId: req.user._id };
 
-    const categoryConditions = [];
-    if (category) {
-      categoryConditions.push({ category: { $regex: escapeRegex(category), $options: "i" } });
-    }
-    if (search) {
-      categoryConditions.push({ category: { $regex: escapeRegex(search), $options: "i" } });
-    }
-    if (categoryConditions.length === 1) {
-      filter.category = categoryConditions[0].category;
-    } else if (categoryConditions.length > 1) {
-      filter.$and = categoryConditions;
+    const term = category || search;
+    if (category && search && category !== search) {
+      filter.$and = [
+        { category: { $regex: escapeRegex(category), $options: "i" } },
+        { category: { $regex: escapeRegex(search), $options: "i" } },
+      ];
+    } else if (term) {
+      filter.category = { $regex: escapeRegex(term), $options: "i" };
     }
 
     if (startDate || endDate) {

@@ -2,6 +2,7 @@ import React from "react";
 import { Link } from "react-router-dom";
 import { LuSlidersHorizontal, LuTarget, LuArrowRight } from "react-icons/lu";
 import { useCurrency } from "../../context/CurrencyContext";
+import { normalizeIconUrl } from "../../utils/helper";
 
 const BudgetGoals = ({ budgetSummary, goals = [] }) => {
   const { formatAmount } = useCurrency();
@@ -117,11 +118,13 @@ const BudgetGoals = ({ budgetSummary, goals = [] }) => {
               >
                 <div className="flex items-center justify-between text-xs mb-1">
                   <span className="font-semibold text-slate-800 dark:text-gray-200 flex items-center gap-1.5">
-                    {goal.icon && typeof goal.icon === "string" && (goal.icon.startsWith("http") || goal.icon.includes("://")) ? (
-                      <img src={goal.icon} alt="" className="w-4 h-4 object-contain shrink-0" />
-                    ) : (
-                      <span>{goal.icon || "🎯"}</span>
-                    )}
+                    {(() => {
+                      const iconUrl = normalizeIconUrl(goal.icon);
+                      if (iconUrl) {
+                        return <img src={iconUrl} alt="" className="w-4 h-4 object-contain shrink-0" />;
+                      }
+                      return <span>{goal.icon || "🎯"}</span>;
+                    })()}
                     {goal.title}
                   </span>
                   <span className="text-[11px] font-bold text-green-600 dark:text-green-400">

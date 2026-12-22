@@ -321,7 +321,6 @@ const AICopilot = () => {
       return {
         label: "Excellent Financial Posture",
         color: "text-emerald-600 dark:text-emerald-400",
-        bg: "bg-emerald-500/10 border-emerald-500/30",
         circleStroke: "#10b981",
       };
     }
@@ -329,7 +328,6 @@ const AICopilot = () => {
       return {
         label: "Good Financial Health",
         color: "text-blue-600 dark:text-blue-400",
-        bg: "bg-blue-500/10 border-blue-500/30",
         circleStroke: "#3b82f6",
       };
     }
@@ -337,14 +335,12 @@ const AICopilot = () => {
       return {
         label: "Fair — Room for Optimization",
         color: "text-amber-600 dark:text-amber-400",
-        bg: "bg-amber-500/10 border-amber-500/30",
         circleStroke: "#f59e0b",
       };
     }
     return {
       label: "Action Needed — Spending Leaks",
       color: "text-rose-600 dark:text-rose-400",
-      bg: "bg-rose-500/10 border-rose-500/30",
       circleStroke: "#f43f5e",
     };
   };

@@ -3,6 +3,7 @@ import { LuTrash2 } from "react-icons/lu";
 import { IoIosAlert } from "react-icons/io";
 import { FaCircleCheck } from "react-icons/fa6";
 import { useCurrency } from "../../context/CurrencyContext";
+import { normalizeIconUrl } from "../../utils/helper";
 
 const BudgetCard = ({ budget, onDelete }) => {
   const { formatAmount } = useCurrency();
@@ -41,15 +42,13 @@ const BudgetCard = ({ budget, onDelete }) => {
       <div className="flex items-start justify-between gap-3 mb-3">
         <div className="flex items-center gap-3">
           <div className="w-11 h-11 rounded-xl bg-slate-100 dark:bg-[#161616] border border-slate-200/60 dark:border-[#262626] flex items-center justify-center text-xl shrink-0">
-            {icon ? (
-              typeof icon === "string" && (icon.startsWith("http") || icon.includes("://")) ? (
-                <img src={icon} alt="" className="w-6 h-6 object-contain" />
-              ) : (
-                <span>{icon}</span>
-              )
-            ) : (
-              <span>🏷️</span>
-            )}
+            {(() => {
+              const iconUrl = normalizeIconUrl(icon);
+              if (iconUrl) {
+                return <img src={iconUrl} alt="" className="w-6 h-6 object-contain" />;
+              }
+              return <span>{icon || "🏷️"}</span>;
+            })()}
           </div>
           <div>
             <h4 className="text-base font-bold text-slate-900 dark:text-white">

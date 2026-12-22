@@ -104,13 +104,31 @@ const Recurring = () => {
     fetchRecurring();
   }, []);
 
+  const toMonthlyAmount = (item) => {
+    const amt = Number(item.amount) || 0;
+    switch (item.frequency) {
+      case "daily":
+        return amt * 30;
+      case "weekly":
+        return amt * 4.33;
+      case "yearly":
+        return amt / 12;
+      default:
+        return amt;
+    }
+  };
+
   const active = items.filter((i) => i.isActive);
-  const monthlyIncome = active
-    .filter((i) => i.type === "income" && i.frequency === "monthly")
-    .reduce((s, i) => s + (Number(i.amount) || 0), 0);
-  const monthlyExpense = active
-    .filter((i) => i.type === "expense" && i.frequency === "monthly")
-    .reduce((s, i) => s + (Number(i.amount) || 0), 0);
+  const monthlyIncome = Math.round(
+    active
+      .filter((i) => i.type === "income")
+      .reduce((s, i) => s + toMonthlyAmount(i), 0)
+  );
+  const monthlyExpense = Math.round(
+    active
+      .filter((i) => i.type === "expense")
+      .reduce((s, i) => s + toMonthlyAmount(i), 0)
+  );
 
   return (
     <DashboardLayout activeMenu="Recurring">

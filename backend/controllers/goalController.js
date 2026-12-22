@@ -115,16 +115,22 @@ exports.depositToGoal = async (req, res) => {
   try {
     const goal = await Goal.findOneAndUpdate(
       { _id: id, userId },
-      { $inc: { currentAmount: parsedAmount } },
+      [
+        {
+          $set: {
+            currentAmount: { $add: ["$currentAmount", parsedAmount] },
+          },
+        },
+        {
+          $set: {
+            isCompleted: { $gte: ["$currentAmount", "$targetAmount"] },
+          },
+        },
+      ],
       { new: true }
     );
     if (!goal) {
       return res.status(404).json({ message: "Savings goal not found" });
-    }
-
-    if (goal.currentAmount >= goal.targetAmount && !goal.isCompleted) {
-      goal.isCompleted = true;
-      await Goal.updateOne({ _id: goal._id, userId }, { $set: { isCompleted: true } });
     }
 
     res.status(200).json({ message: "Deposit added successfully", goal });

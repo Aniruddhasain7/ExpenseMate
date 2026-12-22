@@ -78,7 +78,6 @@ const AppContent = () => {
       <Route path="/signup" element={<SignUp />} />
       <Route path="/dashboard" element={<Home />} />
       <Route path="/transactions" element={<Transactions />} />
-      <Route path="/income-expense" element={<Transactions />} />
       <Route path="/income" element={<Transactions defaultTab="income" />} />
       <Route path="/expense" element={<Transactions defaultTab="expense" />} />
       <Route path="/budgets" element={<Budgets />} />

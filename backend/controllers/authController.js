@@ -27,14 +27,7 @@ exports.registerUser=async(req, res) => {
         })
         res.status(201).json({
             id: user._id,
-            user: {
-                _id: user._id,
-                fullName: user.fullName,
-                email: user.email,
-                profileImageUrl: user.profileImageUrl,
-                createdAt: user.createdAt,
-                updatedAt: user.updatedAt,
-            },
+            user,
             token: generateToken(user._id),
         })
     } catch (err) {
@@ -57,14 +50,7 @@ exports.loginUser=async(req, res) => {
         }
         res.status(200).json({
             id: user._id,
-            user: {
-                _id: user._id,
-                fullName: user.fullName,
-                email: user.email,
-                profileImageUrl: user.profileImageUrl,
-                createdAt: user.createdAt,
-                updatedAt: user.updatedAt,
-            },
+            user,
             token: generateToken(user._id),
         }); 
     } catch (err){
@@ -74,16 +60,6 @@ exports.loginUser=async(req, res) => {
     }
 };
 
-exports.getUserInfo=async(req, res) => {
-    try{
-        const user=await User.findById(req.user.id).select("-password");
-        if(!user) {
-            return res.status(404).json({message:"User not found"});
-        }
-        res.status(200).json(user);
-    } catch (err) {
-        res
-            .status(500)
-            .json({message:"Error fetching user info", error: err.message});
-    }
+exports.getUserInfo = async (req, res) => {
+    res.status(200).json(req.user);
 };

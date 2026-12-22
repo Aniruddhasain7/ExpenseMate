@@ -1,9 +1,18 @@
 const { Types } = require("mongoose");
 const Income = require("../models/Income");
 const Expense = require("../models/Expense");
-const Budget = require("../models/Budget");
 const Goal = require("../models/Goal");
 const RecurringTransaction = require("../models/RecurringTransaction");
+const { getActiveMonthBudgets } = require("./budgetController");
+
+function resolveApiKey(req) {
+  const rawApiKey =
+    process.env.GROQ_API_KEY ||
+    req.headers["x-api-key"] ||
+    req.headers["x-groq-api-key"] ||
+    req.body?.apiKey;
+  return typeof rawApiKey === "string" ? rawApiKey.trim() : "";
+}
 
 async function getUserFinancialContext(userId) {
   const userObjectId = new Types.ObjectId(String(userId));
@@ -34,23 +43,8 @@ async function getUserFinancialContext(userId) {
   });
 
   const now = new Date();
-  const currentMonth = `${now.getUTCFullYear()}-${String(now.getUTCMonth() + 1).padStart(2, "0")}`;
   const startOfMonth = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
-
-  const allBudgets = await Budget.find({
-    userId,
-    month: { $in: ["all", currentMonth] },
-  }).sort({ createdAt: -1 });
-
-  const budgetByCategory = new Map();
-  for (const b of allBudgets) {
-    const key = (b.category || "").trim().toLowerCase();
-    const existing = budgetByCategory.get(key);
-    if (!existing || (existing.month === "all" && b.month === currentMonth)) {
-      budgetByCategory.set(key, b);
-    }
-  }
-  const budgets = Array.from(budgetByCategory.values());
+  const budgets = await getActiveMonthBudgets(userId, now);
 
   const monthlyExpenses = await Expense.find({
     userId,
@@ -278,14 +272,7 @@ exports.generateAudit = async (req, res) => {
     const currencyConfig = resolveCurrencyConfig(req.body?.currency);
     const financialContext = await getUserFinancialContext(userId);
     const convertedContext = convertFinancialContext(financialContext, currencyConfig);
-    const rawApiKey =
-      process.env.GROQ_API_KEY ||
-      process.env.AI_API_KEY ||
-      process.env.OPENAI_API_KEY ||
-      req.headers["x-api-key"] ||
-      req.headers["x-groq-api-key"] ||
-      req.body?.apiKey;
-    const apiKey = typeof rawApiKey === "string" ? rawApiKey.trim() : "";
+    const apiKey = resolveApiKey(req);
 
     const { overview, budgets, goals } = financialContext;
 
@@ -437,14 +424,7 @@ exports.chatWithCopilot = async (req, res) => {
     const currencyConfig = resolveCurrencyConfig(currency);
     const safeMessages = Array.isArray(messages) ? messages : [];
     const safeQuery = typeof userQuery === "string" ? userQuery : "";
-    const rawApiKey =
-      process.env.GROQ_API_KEY ||
-      process.env.AI_API_KEY ||
-      process.env.OPENAI_API_KEY ||
-      req.headers["x-api-key"] ||
-      req.headers["x-groq-api-key"] ||
-      req.body?.apiKey;
-    const apiKey = typeof rawApiKey === "string" ? rawApiKey.trim() : "";
+    const apiKey = resolveApiKey(req);
 
     const financialContext = await getUserFinancialContext(userId);
     const convertedContext = convertFinancialContext(financialContext, currencyConfig);

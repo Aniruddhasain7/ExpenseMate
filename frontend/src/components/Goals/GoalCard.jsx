@@ -3,6 +3,7 @@ import { LuTrash2, LuPlus, LuCalendar, LuSparkles } from "react-icons/lu";
 import { FaCircleCheck } from "react-icons/fa6";
 import moment from "moment";
 import { useCurrency } from "../../context/CurrencyContext";
+import { normalizeIconUrl } from "../../utils/helper";
 
 const GoalCard = ({ goal, onDeposit, onDelete }) => {
   const { formatAmount } = useCurrency();
@@ -31,15 +32,13 @@ const GoalCard = ({ goal, onDeposit, onDelete }) => {
       <div className="flex items-start justify-between gap-3 mb-3">
         <div className="flex items-center gap-3 min-w-0">
           <div className="w-12 h-12 rounded-2xl bg-slate-100 dark:bg-[#161616] border border-slate-200/60 dark:border-[#262626] flex items-center justify-center text-2xl shrink-0 overflow-hidden shadow-xs">
-            {icon ? (
-              typeof icon === "string" && (icon.startsWith("http") || icon.includes("://")) ? (
-                <img src={icon} alt="" className="w-7 h-7 object-contain" />
-              ) : (
-                <span>{icon}</span>
-              )
-            ) : (
-              <span>🎯</span>
-            )}
+            {(() => {
+              const iconUrl = normalizeIconUrl(icon);
+              if (iconUrl) {
+                return <img src={iconUrl} alt="" className="w-7 h-7 object-contain" />;
+              }
+              return <span>{icon || "🎯"}</span>;
+            })()}
           </div>
           <div className="min-w-0">
             <div className="flex items-center gap-2 flex-wrap">

@@ -3,17 +3,7 @@ import { useCurrency } from "../../context/CurrencyContext";
 
 const InfoCard = ({ icon, label, value, color, isCurrency = true }) => {
   const { formatAmount } = useCurrency();
-  let displayVal;
-  if (!isCurrency) {
-    displayVal = value;
-  } else {
-    const rawNum =
-      typeof value === "number"
-        ? value
-        : Number(String(value).replace(/[^0-9.-]+/g, ""));
-    displayVal =
-      !isNaN(rawNum) && rawNum !== null ? formatAmount(rawNum) : value;
-  }
+  const displayVal = isCurrency ? formatAmount(Number(value) || 0) : value;
 
   return (
     <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2.5 sm:gap-5 bg-white dark:bg-[#000000] p-3.5 sm:p-6 rounded-2xl shadow-sm border border-gray-200/70 dark:border-[#222222] transition-all hover:shadow-md min-w-0">
