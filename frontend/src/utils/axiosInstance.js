@@ -46,7 +46,6 @@ axiosInstance.interceptors.response.use(
       error.customMessage = "The server is taking a moment to start up. Please try again in a few seconds.";
     } else if (!error.response && error.request) {
       console.warn("Network error / backend waking up:", error);
-      error.customMessage = "Unable to connect to the server. The backend may be starting up on Render, please wait a moment and try again.";
     }
     return Promise.reject(error);
   }

@@ -1,4 +1,4 @@
-import React, { useContext, useState } from "react";
+import React, { useContext, useEffect, useRef, useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import AuthLayout from "../../components/layouts/AuthLayout";
 import { validateEmail } from "../../utils/helper";
@@ -26,6 +26,13 @@ const SignUp = () => {
 
   const { updateUser } = useContext(UserContext);
   const navigate = useNavigate();
+  const isMountedRef = useRef(true);
+
+  useEffect(() => {
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
 
   const handleSignUp = async (e) => {
     e.preventDefault();
@@ -46,27 +53,36 @@ const SignUp = () => {
     setError("");
     setLoading(true);
 
-    try {
-      const response = await axiosInstance.post(API_PATHS.AUTH.REGISTER, {
-        fullName: fullName.trim(),
-        email: cleanEmail,
-        password,
-      });
+    while (isMountedRef.current) {
+      try {
+        const response = await axiosInstance.post(API_PATHS.AUTH.REGISTER, {
+          fullName: fullName.trim(),
+          email: cleanEmail,
+          password,
+        });
+        if (!isMountedRef.current) return;
 
-      const { token, user } = response.data;
-      if (token) {
-        localStorage.setItem("token", token);
-        updateUser(user);
-        navigate("/dashboard");
+        const { token, user } = response.data;
+        if (token) {
+          localStorage.setItem("token", token);
+          updateUser(user);
+          navigate("/dashboard");
+        }
+        setLoading(false);
+        return;
+      } catch (err) {
+        if (!isMountedRef.current) return;
+        if (!err.response) {
+          await new Promise((resolve) => setTimeout(resolve, 3000));
+          continue;
+        }
+        setError(
+          err.response?.data?.message ||
+            "Unable to create account. Please try again."
+        );
+        setLoading(false);
+        return;
       }
-    } catch (err) {
-      setError(
-        err.response?.data?.message ||
-          err.customMessage ||
-          "Unable to create account. Please try again."
-      );
-    } finally {
-      setLoading(false);
     }
   };
 
