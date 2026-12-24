@@ -9,7 +9,7 @@ export const setNavigate = (navigate) => {
 
 const axiosInstance = axios.create({
   baseURL: BASE_URL,
-  timeout: 90000,
+  timeout: 30000,
   headers: {
     "Content-Type": "application/json",
     Accept: "application/json",
@@ -42,10 +42,9 @@ axiosInstance.interceptors.response.use(
         console.error("Server error. Please try again later.", error);
       }
     } else if (error.code === "ECONNABORTED" || error.message?.includes("timeout")) {
-      console.warn("Request timed out waiting for backend.", error);
-      error.customMessage = "The server is taking a moment to start up. Please try again in a few seconds.";
+      console.warn("Request timed out.", error);
     } else if (!error.response && error.request) {
-      console.warn("Network error / backend waking up:", error);
+      console.warn("Network error:", error);
     }
     return Promise.reject(error);
   }
